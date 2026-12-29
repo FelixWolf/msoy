@@ -46,6 +46,12 @@ public interface ItemProvider extends InvocationProvider
         throws InvocationException;
 
     /**
+     * Handles a {@link ItemService#getMatureItems} request.
+     */
+    void getMatureItems (ClientObject caller, ItemIdent[] arg1, InvocationService.ResultListener arg2)
+        throws InvocationException;
+
+    /**
      * Handles a {@link ItemService#peepItem} request.
      */
     void peepItem (ClientObject caller, ItemIdent arg1, InvocationService.ResultListener arg2)

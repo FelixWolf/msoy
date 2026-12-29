@@ -77,8 +77,21 @@ public class ItemMarshaller extends InvocationMarshaller
         ]);
     }
 
+    /** The method id used to dispatch <code>getMatureItems</code> requests. */
+    public static const GET_MATURE_ITEMS :int = 5;
+
+    // from interface ItemService
+    public function getMatureItems (arg1 :TypedArray /* of class com.threerings.msoy.item.data.all.ItemIdent */, arg2 :InvocationService_ResultListener) :void
+    {
+        var listener2 :InvocationMarshaller_ResultMarshaller = new InvocationMarshaller_ResultMarshaller();
+        listener2.listener = arg2;
+        sendRequest(GET_MATURE_ITEMS, [
+            arg1, listener2
+        ]);
+    }
+
     /** The method id used to dispatch <code>peepItem</code> requests. */
-    public static const PEEP_ITEM :int = 5;
+    public static const PEEP_ITEM :int = 6;
 
     // from interface ItemService
     public function peepItem (arg1 :ItemIdent, arg2 :InvocationService_ResultListener) :void
@@ -91,7 +104,7 @@ public class ItemMarshaller extends InvocationMarshaller
     }
 
     /** The method id used to dispatch <code>reclaimItem</code> requests. */
-    public static const RECLAIM_ITEM :int = 6;
+    public static const RECLAIM_ITEM :int = 7;
 
     // from interface ItemService
     public function reclaimItem (arg1 :ItemIdent, arg2 :InvocationService_ConfirmListener) :void

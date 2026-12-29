@@ -16,6 +16,7 @@ import flash.geom.Point;
 import flash.geom.Rectangle;
 
 import com.threerings.util.Log;
+import com.threerings.util.NamedValueEvent;
 import com.threerings.util.StringUtil;
 import com.threerings.util.ValueEvent;
 
@@ -23,6 +24,7 @@ import com.threerings.display.FilterUtil;
 
 import com.threerings.media.MediaContainer;
 
+import com.threerings.msoy.client.Prefs;
 import com.threerings.msoy.item.data.all.ItemIdent;
 import com.threerings.msoy.room.data.MsoyLocation;
 import com.threerings.msoy.room.data.RoomCodes;
@@ -62,6 +64,9 @@ public class EntitySprite
         _sprite.addEventListener(MediaContainer.SIZE_KNOWN, mediaSizeKnown);
         _sprite.addEventListener(MediaContainer.DID_SHOW_NEW_MEDIA, handleNewMedia);
         _sprite.addEventListener(Event.UNLOAD, mediaDidShutdown);
+
+        // recheck whether we should be hidden when the user changes their mind about mature items
+        Prefs.events.addEventListener(Prefs.PREF_SET, handlePrefSet, false, 0, true);
     }
 
     /**
@@ -82,6 +87,8 @@ public class EntitySprite
         _sprite.removeEventListener(MediaContainer.SIZE_KNOWN, mediaSizeKnown);
         _sprite.removeEventListener(MediaContainer.DID_SHOW_NEW_MEDIA, handleNewMedia);
         _sprite.removeEventListener(Event.UNLOAD, mediaDidShutdown);
+
+        Prefs.events.removeEventListener(Prefs.PREF_SET, handlePrefSet);
     }
 
     /**
@@ -518,6 +525,35 @@ public class EntitySprite
         _sprite.setItem(ident);
 
         _ident = ident;
+
+        checkMature();
+    }
+
+    protected function handlePrefSet (event :NamedValueEvent) :void
+    {
+        if (event.name == Prefs.SHOW_MATURE) {
+            checkMature();
+        }
+    }
+
+    /**
+     * Hides this sprite if it represents a mature item and the user doesn't want to see those.
+     */
+    protected function checkMature () :void
+    {
+        const ident :ItemIdent = _ident;
+        // things like default avatars and the entrance aren't items, so they have nothing to check
+        if (ident == null || ident.type <= 0 || ident.itemId == 0 || Prefs.getShowMature()) {
+            _sprite.setMatureBlocked(false);
+            return;
+        }
+
+        MatureItems.check(_ctx, ident, function (mature :Boolean) :void {
+            // we may have become a different item while we waited for the answer
+            if (ident.equals(_ident)) {
+                _sprite.setMatureBlocked(mature && !Prefs.getShowMature());
+            }
+        });
     }
 
     protected function handleNewMedia (event :Event) :void

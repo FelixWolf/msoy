@@ -4,7 +4,11 @@
 package com.threerings.msoy.item.server;
 
 import java.util.Collections;
+import java.util.Set;
 
+import com.google.common.collect.HashMultimap;
+import com.google.common.collect.SetMultimap;
+import com.google.common.collect.Sets;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 
@@ -33,6 +37,7 @@ import com.threerings.whirled.server.SceneRegistry;
 import com.threerings.msoy.data.MemberObject;
 import com.threerings.msoy.data.MsoyCodes;
 import com.threerings.msoy.game.data.MsoyGameCodes;
+import com.threerings.msoy.item.client.ItemService;
 import com.threerings.msoy.item.data.ItemCodes;
 import com.threerings.msoy.item.data.ItemMarshaller;
 import com.threerings.msoy.item.data.all.Avatar.QuicklistState;
@@ -342,6 +347,44 @@ public class ItemManager
                     }
                 }
                 return itemNames;
+            }
+        });
+    }
+
+    // from ItemProvider
+    public void getMatureItems (ClientObject caller, final ItemIdent[] idents,
+                                InvocationService.ResultListener rl)
+        throws InvocationException
+    {
+        if (idents.length > ItemService.MAX_MATURE_CHECK) {
+            throw new InvocationException(InvocationCodes.E_INTERNAL_ERROR);
+        }
+
+        _invoker.postUnit(new RepositoryListenerUnit<ItemIdent[]>(
+            "getMatureItems", new ResultAdapter<ItemIdent[]>(rl)) {
+            public ItemIdent[] invokePersistResult () throws Exception {
+                SetMultimap<MsoyItemType, Integer> idsByType = HashMultimap.create();
+                for (ItemIdent ident : idents) {
+                    idsByType.put(ident.type, ident.itemId);
+                }
+
+                // start with everything and remove what we know to be harmless, so that an item
+                // that we can't find is treated as mature
+                Set<ItemIdent> mature = Sets.newHashSet(idents);
+                for (MsoyItemType type : idsByType.keySet()) {
+                    ItemRepository<ItemRecord> repo;
+                    try {
+                        repo = _itemLogic.getRepositoryFor(type);
+                    } catch (MissingRepositoryException mre) {
+                        continue; // not a type of item
+                    }
+                    for (ItemRecord rec : repo.loadItems(idsByType.get(type))) {
+                        if (!rec.mature) {
+                            mature.remove(new ItemIdent(type, rec.itemId));
+                        }
+                    }
+                }
+                return mature.toArray(new ItemIdent[mature.size()]);
             }
         });
     }

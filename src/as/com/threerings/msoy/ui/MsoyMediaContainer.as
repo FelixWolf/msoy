@@ -87,6 +87,18 @@ public class MsoyMediaContainer extends EntityMediaContainer
     }
 
     /**
+     * Set whether this media is hidden for being mature. This is kept separately from the block
+     * type, so that muting and unmuting somebody doesn't reveal or hide their mature avatar.
+     */
+    public function setMatureBlocked (blocked :Boolean) :void
+    {
+        if (_matureBlocked != blocked) {
+            _matureBlocked = blocked;
+            checkBlocked();
+        }
+    }
+
+    /**
      * Tests if this media is blocked because of bleeping OR ANY OTHER REASON for the local user.
      * This can be due to either specific blocking of just this media, the global blocking of
      * all media, or anything else.
@@ -178,7 +190,7 @@ public class MsoyMediaContainer extends EntityMediaContainer
         if (_blockType != null) {
             return _blockType;
         }
-        return (Prefs.isGlobalBleep() || isBleeped()) ? "bleep" : null;
+        return (_matureBlocked || Prefs.isGlobalBleep() || isBleeped()) ? "bleep" : null;
     }
 
     /**
@@ -221,5 +233,8 @@ public class MsoyMediaContainer extends EntityMediaContainer
 
     /** A settable block type that will, if non-null, override bleep considerations. */
     protected var _blockType :String;
+
+    /** Whether we're hiding our media because it's mature. */
+    protected var _matureBlocked :Boolean;
 }
 }

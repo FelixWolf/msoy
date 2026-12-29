@@ -199,7 +199,7 @@ public class Prefs
     /** Get/Set whether the local user wants to see mature content. */
     public static function getShowMature () :Boolean
     {
-        return (_config.getValue(SHOW_MATURE, true) as Boolean);
+        return (_config.getValue(SHOW_MATURE, false) as Boolean);
     }
 
     public static function setShowMature (show :Boolean) :void

@@ -14,11 +14,22 @@ import com.threerings.msoy.item.data.all.ItemIdent;
  */
 public interface ItemService extends InvocationService<ClientObject>
 {
+    /** The most items that can be passed to {@link #getMatureItems} at once. */
+    public static final int MAX_MATURE_CHECK = 100;
+
     /**
      * Given an array of ItemIdents, provides an array of item names, in the same order as idents.
      * This can be called by any user for any item.
      */
     void getItemNames (ItemIdent[] item, ResultListener listener);
+
+    /**
+     * Given an array of at most {@link #MAX_MATURE_CHECK} ItemIdents, provides an array of those
+     * that should be hidden from users who don't want to see mature content: the ones that are
+     * marked as mature and the ones that could not be found.
+     * This can be called by any user for any item.
+     */
+    void getMatureItems (ItemIdent[] items, ResultListener listener);
 
     /**
      * Load the specified item from the user's inventory for short-term examination.

@@ -77,8 +77,21 @@ public class ItemMarshaller extends InvocationMarshaller<ClientObject>
         });
     }
 
+    /** The method id used to dispatch {@link #getMatureItems} requests. */
+    public static final int GET_MATURE_ITEMS = 5;
+
+    // from interface ItemService
+    public void getMatureItems (ItemIdent[] arg1, InvocationService.ResultListener arg2)
+    {
+        InvocationMarshaller.ResultMarshaller listener2 = new InvocationMarshaller.ResultMarshaller();
+        listener2.listener = arg2;
+        sendRequest(GET_MATURE_ITEMS, new Object[] {
+            arg1, listener2
+        });
+    }
+
     /** The method id used to dispatch {@link #peepItem} requests. */
-    public static final int PEEP_ITEM = 5;
+    public static final int PEEP_ITEM = 6;
 
     // from interface ItemService
     public void peepItem (ItemIdent arg1, InvocationService.ResultListener arg2)
@@ -91,7 +104,7 @@ public class ItemMarshaller extends InvocationMarshaller<ClientObject>
     }
 
     /** The method id used to dispatch {@link #reclaimItem} requests. */
-    public static final int RECLAIM_ITEM = 6;
+    public static final int RECLAIM_ITEM = 7;
 
     // from interface ItemService
     public void reclaimItem (ItemIdent arg1, InvocationService.ConfirmListener arg2)

@@ -30,6 +30,9 @@ public interface ItemService extends InvocationService
     function getItemNames (arg1 :TypedArray /* of class com.threerings.msoy.item.data.all.ItemIdent */, arg2 :InvocationService_ResultListener) :void;
 
     // from Java interface ItemService
+    function getMatureItems (arg1 :TypedArray /* of class com.threerings.msoy.item.data.all.ItemIdent */, arg2 :InvocationService_ResultListener) :void;
+
+    // from Java interface ItemService
     function peepItem (arg1 :ItemIdent, arg2 :InvocationService_ResultListener) :void;
 
     // from Java interface ItemService
