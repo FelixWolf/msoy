@@ -83,7 +83,7 @@ public class MsoyGameActionHandler extends GameActionHandler
 
         // then clear out their session data from the web client
         _mhelper.clearSessionToken(memberId);
-        _memberRepo.clearSession(memberId);
+        _memberRepo.clearSessions(memberId);
     }
 
     protected int getMemberId (String accountName)

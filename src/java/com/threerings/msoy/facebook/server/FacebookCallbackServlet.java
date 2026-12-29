@@ -233,7 +233,7 @@ public class FacebookCallbackServlet extends HttpServlet
         }
 
         // activate a session for them
-        return _memberRepo.startOrJoinSession(mrec.memberId);
+        return _memberRepo.startSession(mrec.memberId);
     }
 
     @Override // from HttpServlet

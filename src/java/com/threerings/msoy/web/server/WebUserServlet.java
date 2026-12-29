@@ -721,8 +721,8 @@ public class WebUserServlet extends MsoyServiceServlet
         throws ServiceException
     {
         AffiliateCookie.clear(getThreadLocalResponse());
-        // start or rejoin our session (creating a token)
-        WebCreds creds = mrec.toCreds(_memberRepo.startOrJoinSession(mrec.memberId, expireDays));
+        // start a new session (creating a token)
+        WebCreds creds = mrec.toCreds(_memberRepo.startSession(mrec.memberId, expireDays));
         // map that token to our member id for faster lookup
         _mhelper.mapMemberId(creds.token, mrec.memberId);
         // finally fill in our various session data

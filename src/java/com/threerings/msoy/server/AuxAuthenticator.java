@@ -100,7 +100,7 @@ public abstract class AuxAuthenticator<T extends MsoyCredentials> extends Chaine
                 memberId = guest.memberId;
                 accountName = guest.accountName;
                 name = guest.name;
-                token = _memberRepo.startOrJoinSession(guest.memberId);
+                token = _memberRepo.startSession(guest.memberId);
 
             } else {
                 MemberRecord member = _memberRepo.loadMemberForSession(creds.sessionToken);

@@ -344,7 +344,7 @@ public class MsoyAuthenticator extends Authenticator
         }
 
         if (needSessionToken) {
-            rdata.sessionToken = _memberRepo.startOrJoinSession(member.memberId);
+            rdata.sessionToken = _memberRepo.startSession(member.memberId);
         }
 
         // check to see whether this account has been banned or if this is a first time user

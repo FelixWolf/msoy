@@ -84,7 +84,7 @@ public class MsoyUserLogic extends SupportUserLogic
             Caller caller = new Caller();
             caller.username = Integer.toString(mrec.memberId);
             caller.email = mrec.accountName;
-            caller.authtok = _memberRepo.startOrJoinSession(mrec.memberId, expireDays);
+            caller.authtok = _memberRepo.startSession(mrec.memberId, expireDays);
             caller.isSupport = mrec.isSupport();
             return caller;
 

@@ -5,6 +5,7 @@ package com.threerings.msoy.server.util;
 
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
 
 import javax.crypto.Mac;
@@ -38,6 +39,20 @@ public class SecureTokens
             buf.append(characters.charAt(_random.nextInt(characters.length())));
         }
         return buf.toString();
+    }
+
+    /**
+     * Returns the hash (64 hexadecimal digits) of a token, for when we only need to recognize it
+     * later on. This is not suitable for anything that can be guessed, like passwords.
+     */
+    public static String hash (String token)
+    {
+        try {
+            return StringUtil.hexlate(MessageDigest.getInstance("SHA-256").digest(
+                token.getBytes(StandardCharsets.UTF_8)));
+        } catch (GeneralSecurityException gse) {
+            throw new RuntimeException(gse); // every JVM is required to support it
+        }
     }
 
     /**

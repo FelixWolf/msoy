@@ -6,6 +6,7 @@ package com.threerings.msoy.server.persist;
 import java.sql.Connection;
 import java.sql.Date;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.sql.Timestamp;
 import java.util.Calendar;
 import java.util.Collection;
@@ -134,6 +135,30 @@ public class MemberRepository extends DepotRepository
             new SchemaMigration.Drop(31, "humanity"));
         _ctx.registerMigration(MemberRecord.class,
             new SchemaMigration.Drop(31, "lastHumanityAssessment"));
+
+        // members can have more than one session now; Depot only knows how to drop indexes, not the
+        // constraint that this one belongs to
+        _ctx.registerMigration(SessionRecord.class,
+            new SchemaMigration(2) {
+                @Override protected int invoke (Connection conn, DatabaseLiaison liaison)
+                    throws SQLException {
+                    Statement stmt = conn.createStatement();
+                    try {
+                        return stmt.executeUpdate("alter table " + liaison.tableSQL(_tableName) +
+                            " drop constraint if exists " +
+                            liaison.columnSQL("SessionRecord_memberId_key"));
+                    } finally {
+                        stmt.close();
+                    }
+                }
+            });
+
+        registerMigration(new DataMigration("2026-12 SessionRecord hashed tokens") {
+            @Override public void invoke ()
+                throws DatabaseException {
+                hashSessionTokens();
+            }
+        });
 
         registerMigration(new DataMigration("2009-09 ExternalMapRecord siteId") {
             @Override public void invoke ()
@@ -548,7 +573,7 @@ public class MemberRepository extends DepotRepository
      */
     public MemberRecord loadMemberForSession (String sessionToken)
     {
-        SessionRecord session = load(SessionRecord.getKey(sessionToken));
+        SessionRecord session = loadSession(sessionToken);
         if (session != null && session.expires.getTime() < System.currentTimeMillis()) {
             session = null;
         }
@@ -556,48 +581,27 @@ public class MemberRepository extends DepotRepository
     }
 
     /**
-     * Creates a mapping from the supplied memberId to a session token (or reuses an existing
-     * mapping). The member is assumed to have provided valid credentials and we will allow anyone
-     * who presents the returned session token access as the specified member. If an existing
-     * session is reused, its expiration date will be adjusted as if the session was newly created
-     * as of now (using the supplied <code>expireDays</code> setting).
+     * Creates a new session token for the supplied member. The member is assumed to have provided
+     * valid credentials and we will allow anyone who presents the returned session token access as
+     * the specified member. We only store a hash, so this is the only time the token is available.
      */
-    public String startOrJoinSession (int memberId, int expireDays)
+    public String startSession (int memberId, int expireDays)
     {
-        // calculate a new expiration time
         Calendar cal = Calendar.getInstance();
-        long now = cal.getTimeInMillis();
         cal.add(Calendar.DATE, expireDays);
-        Date expires = new Date(cal.getTimeInMillis());
 
-        // update an existing session
-        SessionRecord session = updateExistingSession(memberId, expires);
-
-        if (session == null) {
-            // if that didn't work create a new one
-            session = new SessionRecord();
-            session.memberId = memberId;
-            session.token = SecureTokens.generate();
-            session.expires = expires;
-
-            // record it
-            try {
-                insert(session);
-
-            } catch (DuplicateKeyException dke) {
-                // quick on the draw?
-                log.warning("Duplicate session key on insert immediately after load",
-                    "memberId", memberId);
-                session = updateExistingSession(memberId, expires);
-            }
-        }
-
-        return session.token;
+        String token = SecureTokens.generate();
+        SessionRecord session = new SessionRecord();
+        session.token = SecureTokens.hash(token);
+        session.memberId = memberId;
+        session.expires = new Date(cal.getTimeInMillis());
+        insert(session);
+        return token;
     }
 
-    public String startOrJoinSession (int memberId)
+    public String startSession (int memberId)
     {
-        return startOrJoinSession(memberId, WebUserService.SESSION_DAYS);
+        return startSession(memberId, WebUserService.SESSION_DAYS);
     }
 
     /**
@@ -608,7 +612,7 @@ public class MemberRepository extends DepotRepository
      */
     public MemberRecord refreshSession (String token, int expireDays)
     {
-        SessionRecord sess = load(SessionRecord.getKey(token));
+        SessionRecord sess = loadSession(token);
         if (sess == null) {
             return null;
         }
@@ -625,19 +629,15 @@ public class MemberRepository extends DepotRepository
      */
     public void clearSession (String sessionToken)
     {
-        delete(SessionRecord.getKey(sessionToken));
+        delete(SessionRecord.getKey(SecureTokens.hash(sessionToken)));
     }
 
     /**
-     * Clears out a session to member id mapping.
+     * Clears out all sessions of a member.
      */
-    public void clearSession (int memberId)
+    public void clearSessions (int memberId)
     {
-        SessionRecord record =
-            load(SessionRecord.class, new Where(SessionRecord.MEMBER_ID, memberId));
-        if (record != null) {
-            delete(record);
-        }
+        deleteAll(SessionRecord.class, new Where(SessionRecord.MEMBER_ID, memberId));
     }
 
     /**
@@ -1500,20 +1500,28 @@ public class MemberRepository extends DepotRepository
     }
 
     /**
-     * Update the expiration time of an existing session. Returns the loaded session or
-     * null if none previously existed.
+     * Loads the session for the supplied token, returns null if there is none.
      */
-    protected SessionRecord updateExistingSession (int memberId, Date expires)
+    protected SessionRecord loadSession (String sessionToken)
     {
-        SessionRecord session = load(
-            SessionRecord.class, new Where(SessionRecord.MEMBER_ID, memberId));
+        return (sessionToken == null) ? null :
+            load(SessionRecord.getKey(SecureTokens.hash(sessionToken)));
+    }
 
-        if (session != null) {
-            session.expires = expires;
-            update(session, SessionRecord.EXPIRES);
+    /**
+     * We used to store session tokens as is. Hashes those, so that nobody has to log on again.
+     */
+    protected void hashSessionTokens ()
+    {
+        int count = 0;
+        for (SessionRecord session : findAll(SessionRecord.class, CacheStrategy.NONE)) {
+            // skip the ones we already did if we were interrupted, hashes are longer
+            if (session.token.length() < 64) {
+                count += updatePartial(SessionRecord.getKey(session.token),
+                    SessionRecord.TOKEN, SecureTokens.hash(session.token));
+            }
         }
-
-        return session;
+        log.info("Hashed session tokens", "count", count);
     }
 
     /**
