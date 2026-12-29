@@ -860,8 +860,11 @@
       <include name="**/gwt/*Service.java"/>
     </javac17>
     <!-- now actually generate the async interfaces -->
+    <artifact:dependencies pathId="asyncgen.classpath">
+      <dependency groupId="com.samskivert" artifactId="gwt-asyncgen" version="1.0"/>
+    </artifact:dependencies>
     <taskdef name="genasync" classname="com.samskivert.asyncgen.AsyncGenTask"
-             classpath="lib/gwt-asyncgen.jar"/>
+             classpathref="asyncgen.classpath"/>
     <genasync classpathref="classpath">
       <fileset dir="${src.dir}" includes="**/gwt/*Service.java"/>
     </genasync>

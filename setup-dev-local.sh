@@ -56,9 +56,4 @@ if [ ! -d "$REPO_ROOT/flex3/frameworks" ]; then
     rm /tmp/flex_sdk.zip
 fi
 
-if [ ! -f "$REPO_ROOT/lib/gwt-asyncgen.jar" ]; then
-    echo "Fetching gwt-asyncgen.jar..."
-    curl -fL -o "$REPO_ROOT/lib/gwt-asyncgen.jar" https://repo1.maven.org/maven2/com/samskivert/gwt-asyncgen/1.0/gwt-asyncgen-1.0.jar
-fi
-
 echo "Toolchain ready: JDK 8 in $JDK_DIR, JDK 17 in $JDK17_DIR"
