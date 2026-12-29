@@ -2,7 +2,7 @@
 
 # ---- Build stage ----
 # Base build image
-FROM openjdk:8u342 AS builder
+FROM eclipse-temurin:8-jdk-jammy AS builder
 
 # Install dependencies
 RUN apt-get update && \
@@ -36,7 +36,8 @@ COPY m2/settings.xml /root/.m2/settings.xml
 
 RUN mkdir -p /root/.m2 && \
     cd /root/ && \
-    jar xf /msoy/artifacts.jar
+    jar xf /msoy/artifacts.jar && \
+    rm .m2/repository/com/threerings/whirled-api-parent/1.1-SNAPSHOT/maven-metadata-flexmojos.xml # this is a saved error page
 
 RUN wget -O/msoy/lib/gwt-asyncgen.jar https://repo1.maven.org/maven2/com/samskivert/gwt-asyncgen/1.0/gwt-asyncgen-1.0.jar
 

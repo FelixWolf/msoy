@@ -1,6 +1,8 @@
-FROM openjdk:8u342-jre-slim
+FROM eclipse-temurin:8-jre-jammy
 
-FROM openjdk:8u342-jre-slim AS builder
+# Our scripts look for java in the default PATH, as they use su which resets it
+RUN ln -s "$JAVA_HOME/bin/java" /usr/local/bin/java
+
 # Install dependencies
 RUN apt-get update && apt-get install -y \
     postgresql-client \

@@ -6,9 +6,9 @@ services:
       RABBITMQ_DEFAULT_USER: whirled
       RABBITMQ_DEFAULT_PASS: ${MESSAGING_PASSWORD}
       RABBITMQ_DEFAULT_VHOST: /
-    ports:
-      - "5672:5672"
-#     - "15672:15672"
+    # only for use by the other containers; anyone who can get at this can give themselves money
+    expose:
+      - "5672"
 
   msoy-db:
     image: postgres:17
