@@ -229,18 +229,23 @@
       <version>1.0</version>
     </dependency>
 
-    <!-- Guava >= 21 drops methods that Depot, Narya and GWT 2.6 call. The CVEs against 18 concern Java
-         deserialization and Files.createTempDir(), neither of which we expose or use. -->
+    <!-- Only for the server; the web pages are compiled with guava-gwt 18 (see build.xml). -->
     <dependency>
       <groupId>com.google.guava</groupId>
       <artifactId>guava</artifactId>
-      <version>18.0</version>
+      <version>33.8.0-jre</version>
       <exclusions>
         <exclusion>
           <groupId>*</groupId>
           <artifactId>*</artifactId>
         </exclusion>
       </exclusions>
+    </dependency>
+    <!-- needed by Guava's futures -->
+    <dependency>
+      <groupId>com.google.guava</groupId>
+      <artifactId>failureaccess</artifactId>
+      <version>1.0.3</version>
     </dependency>
 
     <!-- Depot and Narya use classes that EHCache 2.6 removed. Do NOT enable its RMI replication. -->
