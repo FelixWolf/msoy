@@ -114,9 +114,59 @@
     <file name="lib/KongregateAPI.swc"/>
   </filelist>
 
+  <!-- compiles the helper that tells us what is out of date and runs the GWT compiler -->
+  <target name="buildtool">
+    <mkdir dir="${deploy.dir}/buildtool"/>
+    <javac srcdir="build/tools" destdir="${deploy.dir}/buildtool" includeAntRuntime="false"
+           debug="on" source="1.8" target="1.8"/>
+  </target>
+
+  <!-- runs the nested sequence only if the inputs differ from when it last succeeded -->
+  <macrodef name="ifstale">
+    <attribute name="stamp"/>
+    <attribute name="inputs" description="Space separated files, directories and =literals."/>
+    <element name="build" implicit="true"/>
+    <sequential>
+      <var name="stale.state" unset="true"/>
+      <java classname="BuildTool" classpath="${deploy.dir}/buildtool" fork="true"
+            failonerror="true" outputproperty="stale.state">
+        <arg line="check ${deploy.dir}/stamps/@{stamp} @{inputs}"/>
+      </java>
+      <if><equals arg1="${stale.state}" arg2="current"/><then>
+        <echo>@{stamp}: up to date.</echo>
+      </then><else>
+        <delete file="${deploy.dir}/stamps/@{stamp}"/>
+        <build/>
+        <java classname="BuildTool" classpath="${deploy.dir}/buildtool" fork="true"
+              failonerror="true">
+          <arg line="record ${deploy.dir}/stamps/@{stamp} @{inputs}"/>
+        </java>
+      </else></if>
+    </sequential>
+  </macrodef>
+
   <!-- fetches our library dependencies -->
   <property name="gwt.version" value="2.6.1"/>
-  <target name="mavendeps" depends="prepare">
+  <target name="mavendeps" depends="prepare,buildtool">
+    <ifstale stamp="libraries"
+             inputs="pom.xml build.xml build/etc/build-support.xml artifacts.jar lib">
+      <!-- start afresh, so that libraries we no longer use do not linger on the classpath -->
+      <delete>
+        <fileset dir="${deploy.dir}/lib" includes="*.jar,*.swc"/>
+        <fileset dir="${deploy.dir}/build" includes="*.jar"/>
+      </delete>
+      <!-- javac only looks at sources, so make it recompile against the new libraries -->
+      <delete dir="${classes.dir}/com"/>
+      <delete dir="${tclasses.dir}/com"/>
+      <copyfilelist dest="${deploy.dir}/lib">
+        <filelist refid="runtime.libs"/>
+      </copyfilelist>
+      <antcall target="-mavendeps-java"/>
+      <antcall target="-mavendeps-as"/>
+    </ifstale>
+  </target>
+
+  <target name="-mavendeps-java">
     <!-- these libraries we need for building and for the server runtime -->
     <artifact:pom id="msoypom" file="pom.xml" />
     <artifact:dependencies filesetId="runtime.fileset" pomRefId="msoypom">
@@ -164,7 +214,7 @@
     </copy>
   </target>
 
-  <target name="mavendeps-as">
+  <target name="-mavendeps-as">
     <!-- these libraries we need for building actionscript -->
     <artifact:dependencies filesetId="aslib.fileset">
       <remoteRepository id="ooo-public" url="https://raw.githubusercontent.com/threerings/maven-repo/refs/heads/master/repository"/>
@@ -347,12 +397,6 @@
     </java>
   </target>
 
-  <!-- creates page.gwt.xml from page.gwt.xml.in, doing user agent fiddling -->
-  <target name="preppage">
-    <copy file="${gsrc.dir}/${page}.gwt.xml.in"
-          tofile="${gsrc.dir}/${page}.gwt.xml" overwrite="true"/>
-  </target>
-
   <!-- regenerates our i18n messages classes -->
   <target name="gmsgs">
     <taskdef name="i18nsync" classname="com.threerings.gwt.tools.I18nSyncTask"
@@ -413,89 +457,39 @@
   </target>
 
   <!-- builds our numerous GWT web clients -->
-  <target name="gclients" depends="jprepare,gmsgs"
-        description="Builds all GWT clients (use -Dpages to choose which).">
+  <target name="gclients" depends="jprepare,gmsgs,buildtool"
+        description="Builds out of date GWT clients (use -Dpages to choose which).">
     <pathconvert property="allpages" pathsep=",">
       <path><fileset dir="src/gwt" includes="*.gwt.xml.in"/></path>
       <mapper type="regexp" from=".*(/|\\)([a-z]+).gwt.xml.in" to="\2"/>
     </pathconvert>
-    <echo>Converted ${allpages}</echo>
     <property name="pages" value="${allpages}"/>
-    <for list="${pages}" param="page">
-    <sequential>
-      <antcall target="gpage" inheritAll="true">
-        <param name="page" value="@{page}"/>
-      </antcall>
-    </sequential></for>
-  </target>
+    <!-- how many compilers to run at once (0 picks based on the number of cores) and the most
+         memory each may use -->
+    <property name="gwt.jobs" value="0"/>
+    <property name="gwt.heap" value="2g"/>
 
-  <!-- builds a single GWT web client module (without dependencies) -->
-  <target name="gpage">
-    <property name="pageout.dir" value="${gwtout.dir}/${version}"/>
-    <mkdir dir="${pageout.dir}"/>
-    <delete dir="${pageout.dir}/${page}"/>
-    <mkdir dir="${pageout.dir}/${page}"/>
-
-    <!-- prepare our temporary .gwt.xml file -->
-    <antcall target="preppage"><param name="page" value="${page}"/></antcall>
-
-    <!-- invoke the GWT compiler and grindy grindy grindy -->
     <artifact:dependencies pathId="gwt-dev.classpath">
       <dependency groupId="com.google.gwt" artifactId="gwt-dev" version="${gwt.version}"/>
     </artifact:dependencies>
-    <java fork="true" maxmemory="1024M" failonerror="false" resultproperty="gwt.result"
-     classname="com.google.gwt.dev.Compiler">
-      <classpath>
-        <path refid="gwt-dev.classpath"/>
-        <path refid="gwt.classpath"/>
-      </classpath>
-      <jvmarg value="-Djava.awt.headless=true"/>
+    <path id="gwt.compile.classpath">
+      <path refid="gwt-dev.classpath"/>
+      <path refid="gwt.classpath"/>
+    </path>
+    <java classname="BuildTool" classpath="${deploy.dir}/buildtool" fork="true"
+          failonerror="true">
+      <arg value="gwt"/>
+      <arg value="-src"/><arg value="${gsrc.dir}"/>
+      <arg value="-src"/><arg value="${src.dir}"/>
+      <arg value="-classpath"/><arg pathref="gwt.compile.classpath"/>
+      <arg value="-out"/><arg value="${gwtout.dir}"/>
+      <arg value="-version"/><arg value="${version}"/>
+      <arg value="-work"/><arg value="${deploy.dir}/gwt"/>
       <arg value="-style"/><arg value="${gwt_style}"/>
-      <arg value="-war"/>
-      <arg value="${pageout.dir}"/>
-      <arg value="${page}"/>
-      <!-- gather all the compiler output into a property -->
-      <redirector outputproperty="redirector.out"/>
+      <arg value="-jobs"/><arg value="${gwt.jobs}"/>
+      <arg value="-heap"/><arg value="${gwt.heap}"/>
+      <arg value="${pages}"/>
     </java>
-
-    <!-- delete our temporary .gwt.xml file -->
-    <delete file="${gsrc.dir}/${page}.gwt.xml"/>
-
-    <!-- until the GWT compiler does the right thing echo errors/warnings correctly -->
-    <if><contains string="${redirector.out}" substring="[ERROR]"/><then>
-        <echo level="error">${redirector.out}</echo>
-        <!-- be really, really sure that the build fails if we get an error logs -->
-        <property name="has.errors" value="true"/>
-      </then><elseif><contains string="${redirector.out}" substring="[WARNING]"/><then>
-          <echo level="warning">${redirector.out}</echo>
-      </then></elseif><else>
-        <echo level="info">${redirector.out}</echo>
-    </else></if>
-
-    <!-- fail the build if the GWT compiler returned 1 or errors were detected -->
-    <fail message="The GWT build failed. See output for details.">
-      <condition><or>
-          <equals arg1="${gwt.result}" arg2="1"/>
-          <isset property="has.errors"/>
-      </or></condition>
-    </fail>
-
-    <!-- if we succeeded, gzip our generated HTML output -->
-    <apply failonerror="true" executable="gzip">
-      <arg value="-k"/>
-      <srcfile/>
-      <fileset dir="${pageout.dir}/${page}" includes="*.cache.html"/>
-    </apply>
-
-    <!-- if we're building the 'frame' page, we need to move it up out of the version dir -->
-    <if><equals arg1="${page}" arg2="frame"/><then>
-      <move file="${pageout.dir}/${page}" todir="${gwtout.dir}"/>
-    </then></if>
-
-    <!-- clear out some variables -->
-    <var name="gwt.result" unset="true"/>
-    <var name="redirector.out" unset="true"/>
-    <var name="has.errors" unset="true"/>
   </target>
 
   <!-- prepares to build our Flash client -->
@@ -591,8 +585,9 @@
   </target>
 
   <!-- builds our Flash world client -->
-  <target name="asclient" depends="asprepare"
-          description="Builds the Flash world client.">
+  <target name="asclient" depends="asprepare,-asclient"
+          description="Builds the Flash world client."/>
+  <target name="-asclient">
     <antcall target="ascompile">
       <param name="aspath" value="client/world.mxml"/>
       <param name="swfname" value="world-client"/>
@@ -620,7 +615,9 @@
   </target>
 
   <!-- builds our thane game client -->
-  <target name="thane-client" depends="asprepare" description="Builds the thane game client.">
+  <target name="thane-client" depends="asprepare,-thane-client"
+          description="Builds the thane game client."/>
+  <target name="-thane-client">
     <copy file="etc/thane-config.xml.in" tofile="${deploy.dir}/thane-config.xml">
       <filterset>
         <filter token="flex_sdk_dir" value="${flexsdk.dir}"/>
@@ -705,21 +702,24 @@
     </antcall>
   </target>
 
-  <target name="remixer" depends="asprepare">
+  <target name="remixer" depends="asprepare,-remixer"/>
+  <target name="-remixer">
     <antcall target="ascompile">
       <param name="aspath" value="applets/remixer.mxml"/>
       <param name="swfname" value="remixer"/>
     </antcall>
   </target>
 
-  <target name="imageeditor" depends="asprepare">
+  <target name="imageeditor" depends="asprepare,-imageeditor"/>
+  <target name="-imageeditor">
     <antcall target="ascompile">
       <param name="aspath" value="applets/imageeditor.mxml"/>
       <param name="swfname" value="imageeditor"/>
     </antcall>
   </target>
 
-  <target name="camerabutton" depends="asprepare">
+  <target name="camerabutton" depends="asprepare,-camerabutton"/>
+  <target name="-camerabutton">
     <antcall target="ascompile">
       <param name="flex.extra-arg" value="-static-rsls=true"/>
       <param name="aspath" value="applets/CameraButtonApp.as"/>
@@ -728,7 +728,8 @@
   </target>
 
   <!-- builds our media uploader -->
-  <target name="uploader" depends="asprepare">
+  <target name="uploader" depends="asprepare,-uploader"/>
+  <target name="-uploader">
     <antcall target="ascompile">
       <param name="flex.extra-arg" value="-static-rsls=true"/>
       <param name="aspath" value="applets/UploaderApp.as"/>
@@ -737,7 +738,8 @@
   </target>
 
   <!-- builds our video player -->
-  <target name="videoplayer" depends="asprepare">
+  <target name="videoplayer" depends="asprepare,-videoplayer"/>
+  <target name="-videoplayer">
     <antcall target="ascompile">
       <param name="flex.extra-arg" value="-static-rsls=true"/>
       <param name="aspath" value="applets/VideoPlayerApp.as"/>
@@ -746,7 +748,8 @@
   </target>
 
   <!-- builds our audio player -->
-  <target name="audioplayer" depends="asprepare">
+  <target name="audioplayer" depends="asprepare,-audioplayer"/>
+  <target name="-audioplayer">
     <antcall target="ascompile">
       <param name="flex.extra-arg" value="-static-rsls=true"/>
       <param name="aspath" value="applets/AudioPlayerApp.as"/>
@@ -755,7 +758,8 @@
   </target>
 
   <!-- builds our whirled map -->
-  <target name="whirledmap" depends="asprepare">
+  <target name="whirledmap" depends="asprepare,-whirledmap"/>
+  <target name="-whirledmap">
     <ant dir="projects/whirledmap" target="dist" inheritAll="false">
       <property name="flexsdk.dir" value="${flexsdk.dir}"/>
     </ant>
@@ -987,9 +991,38 @@
     </jar>
   </target>
 
-  <!-- builds top-level flash applications. -->
-  <target name="flashapps" depends="asprepare,mediastub,embedstub,mochistub,videoplayer,audioplayer,remixer,imageeditor,camerabutton,uploader,asclient,whirledmap"
-          description="Builds all Flash clients and applets.">
+  <!-- builds top-level flash applications, and the thane client which uses the same sources. -->
+  <target name="flashapps" depends="asprepare,buildtool"
+          description="Builds all Flash clients and applets, if out of date.">
+    <!-- if an output went missing (say, due to a clean) forget that we ever built it -->
+    <if><not><and>
+      <available file="pages/clients/${version}/world-client.swf"/>
+      <available file="pages/media/MediaStub.swf"/>
+      <available file="${deploy.dir}/MsoyThaneClient.abc"/>
+    </and></not><then>
+      <delete file="${deploy.dir}/stamps/flash"/>
+    </then></if>
+    <ifstale stamp="flash" inputs="src/as src/thane rsrc projects/whirledmap/src
+                                   projects/whirledmap/rsrc projects/whirledmap/build.xml
+                                   build.xml build/etc/build-support.xml etc/thane-config.xml.in
+                                   ${deploy.dir}/msoy-config.xml ${deploy.dir}/stamps/libraries
+                                   =${version} =${dev_deployment} =${flexsdk.dir}">
+      <parallel threadCount="4" failonany="true">
+        <!-- longest first -->
+        <antcall target="-asclient"/>
+        <antcall target="-thane-client"/>
+        <antcall target="-remixer"/>
+        <antcall target="-imageeditor"/>
+        <antcall target="-whirledmap"/>
+        <antcall target="-videoplayer"/>
+        <antcall target="-audioplayer"/>
+        <antcall target="-camerabutton"/>
+        <antcall target="-uploader"/>
+        <antcall target="mediastub"/>
+        <antcall target="embedstub"/>
+        <antcall target="mochistub"/>
+      </parallel>
+    </ifstale>
   </target>
 
   <target name="copythanebinaries" depends="prepare">
@@ -1009,9 +1042,9 @@
   </target>
 
   <!-- rebuilds all subprojects and the whole top-level distribution -->
-  <target name="distbits" depends="dist,flashapps,thane-client"/>
+  <target name="distbits" depends="dist,flashapps"/>
   <target name="distall-package"
-          depends="prepare,mavendeps,mavendeps-as,distbits,tests,gclients"/>
+          depends="prepare,mavendeps,distbits,tests,gclients"/>
   <target name="distall" depends="copythanebinaries,distall-package"
           description="Builds entire system (does not package)."/>
 
