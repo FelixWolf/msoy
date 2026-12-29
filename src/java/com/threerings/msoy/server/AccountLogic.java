@@ -313,9 +313,26 @@ public class AccountLogic
     }
 
     /**
+     * Changes the supplied member's password and logs them out everywhere else, in case someone
+     * got hold of the old one.
+     *
+     * @param sessionToken the session that the member is using to do this, which remains valid. If
+     * null, all sessions are ended and the member is disconnected if they're in the world.
+     */
+    public void changePassword (MemberRecord mrec, String newPassword, String sessionToken)
+        throws ServiceException
+    {
+        updatePassword(mrec, newPassword);
+        _memberRepo.clearSessions(mrec.memberId, sessionToken);
+        if (sessionToken == null) {
+            MemberNodeActions.bootMember(mrec.memberId);
+        }
+    }
+
+    /**
      * Updates the supplied member's password.
      */
-    public void updatePassword (MemberRecord mrec, String newPassword)
+    protected void updatePassword (MemberRecord mrec, String newPassword)
         throws ServiceException
     {
         // we just pass the buck onto our authentication domain

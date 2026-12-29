@@ -4,10 +4,7 @@
 package com.threerings.msoy.web.server;
 
 import java.util.Collection;
-import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
@@ -88,69 +85,12 @@ public class MemberHelper
     };
 
     /**
-     * Looks up a member id based on their session token. May return null if this member does not
-     * have a session mapped into memory on this server.
-     */
-    public Integer getMemberId (String sessionToken)
-    {
-        return _members.get(sessionToken);
-    }
-
-    /**
-     * Maps a session token to a member id for later retrieval via {@link #getMemberId}.
-     */
-    public void mapMemberId (String sessionToken, int memberId)
-    {
-        _members.put(sessionToken, memberId);
-    }
-
-    /**
-     * Clears a session token to member id mapping.
-     */
-    public void clearMemberId (String sessionToken)
-    {
-        _members.remove(sessionToken);
-    }
-
-    /**
-     * Clears all session tokens for a member id.
-     */
-    public void clearSessionToken (int memberId)
-    {
-        for (Iterator<Map.Entry<String,Integer>> iter = _members.entrySet().iterator();
-                iter.hasNext(); ) {
-            Map.Entry<String,Integer> entry = iter.next();
-            if (entry.getValue() == memberId) {
-                iter.remove();
-            }
-        }
-    }
-
-    /**
      * Returns the member record for the supplied auth token, or null if the ident represents an
      * expired session or is null.
      */
     public MemberRecord getAuthedUser (String authToken)
     {
-        if (authToken == null) {
-            return null;
-        }
-
-        // if we don't have a session token -> member id mapping, then...
-        Integer memberId = getMemberId(authToken);
-        if (memberId == null) {
-            // ...try looking up this session token, they may have originally authenticated with
-            // another server and then started talking to us
-            MemberRecord mrec = _memberRepo.loadMemberForSession(authToken);
-            if (mrec == null) {
-                return null;
-            }
-            mapMemberId(authToken, mrec.memberId);
-            return mrec;
-        }
-
-        // otherwise we already have a valid session token -> member id mapping, so use it
-        return _memberRepo.loadMember(memberId);
+        return _memberRepo.loadMemberForSession(authToken);
     }
 
     /**
@@ -278,10 +218,6 @@ public class MemberHelper
         }
         return status;
     }
-
-    /** Contains a mapping of authenticated members. */
-    protected Map<String,Integer> _members =
-        Collections.synchronizedMap(new HashMap<String,Integer>());
 
     // our dependencies
     @Inject protected MemberManager _memberMan;

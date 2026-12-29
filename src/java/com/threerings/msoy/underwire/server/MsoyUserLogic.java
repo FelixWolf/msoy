@@ -141,7 +141,7 @@ public class MsoyUserLogic extends SupportUserLogic
                 mrec.accountName = email;
             }
             if (password != null) {
-                _accountLogic.updatePassword(mrec, password);
+                _accountLogic.changePassword(mrec, password, null);
             }
         } catch (ServiceException se) {
             throw new UnderwireException(se.getMessage());

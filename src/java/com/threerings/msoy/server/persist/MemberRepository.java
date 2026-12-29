@@ -574,9 +574,6 @@ public class MemberRepository extends DepotRepository
     public MemberRecord loadMemberForSession (String sessionToken)
     {
         SessionRecord session = loadSession(sessionToken);
-        if (session != null && session.expires.getTime() < System.currentTimeMillis()) {
-            session = null;
-        }
         return (session == null) ? null : load(MemberRecord.getKey(session.memberId));
     }
 
@@ -587,14 +584,11 @@ public class MemberRepository extends DepotRepository
      */
     public String startSession (int memberId, int expireDays)
     {
-        Calendar cal = Calendar.getInstance();
-        cal.add(Calendar.DATE, expireDays);
-
         String token = SecureTokens.generate();
         SessionRecord session = new SessionRecord();
         session.token = SecureTokens.hash(token);
         session.memberId = memberId;
-        session.expires = new Date(cal.getTimeInMillis());
+        session.expires = getSessionExpiration(expireDays);
         insert(session);
         return token;
     }
@@ -617,9 +611,7 @@ public class MemberRepository extends DepotRepository
             return null;
         }
 
-        Calendar cal = Calendar.getInstance();
-        cal.add(Calendar.DATE, expireDays);
-        sess.expires = new Date(cal.getTimeInMillis());
+        sess.expires = getSessionExpiration(expireDays);
         update(sess);
         return loadMember(sess.memberId);
     }
@@ -633,19 +625,24 @@ public class MemberRepository extends DepotRepository
     }
 
     /**
-     * Clears out all sessions of a member.
+     * Clears out all sessions of a member, except for the one with the supplied token (if any).
      */
-    public void clearSessions (int memberId)
+    public void clearSessions (int memberId, String exceptToken)
     {
-        deleteAll(SessionRecord.class, new Where(SessionRecord.MEMBER_ID, memberId));
+        SQLExpression<Boolean> condition = SessionRecord.MEMBER_ID.eq(memberId);
+        if (exceptToken != null) {
+            condition = Ops.and(
+                condition, SessionRecord.TOKEN.notEq(SecureTokens.hash(exceptToken)));
+        }
+        deleteAll(SessionRecord.class, new Where(condition));
     }
 
     /**
-     * Purges session records that have not been refreshed in a month.
+     * Purges session records that have expired.
      */
     public void purgeSessionRecords ()
     {
-        Timestamp cutoff = new Timestamp(System.currentTimeMillis() - SESSION_RECORD_EXPIRE);
+        Timestamp cutoff = new Timestamp(System.currentTimeMillis());
         int deleted = deleteAll(SessionRecord.class,
             new Where(SessionRecord.EXPIRES.lessThan(cutoff)));
         if (deleted > 0) {
@@ -1500,12 +1497,25 @@ public class MemberRepository extends DepotRepository
     }
 
     /**
-     * Loads the session for the supplied token, returns null if there is none.
+     * Loads the session for the supplied token, returns null if there is none or it has expired.
      */
     protected SessionRecord loadSession (String sessionToken)
     {
-        return (sessionToken == null) ? null :
+        SessionRecord session = (sessionToken == null) ? null :
             load(SessionRecord.getKey(SecureTokens.hash(sessionToken)));
+        return (session == null || session.expires.getTime() < System.currentTimeMillis()) ?
+            null : session;
+    }
+
+    /**
+     * Returns when a session that starts now should expire. The number of days comes from the
+     * client, so we limit it.
+     */
+    protected static Date getSessionExpiration (int expireDays)
+    {
+        Calendar cal = Calendar.getInstance();
+        cal.add(Calendar.DATE, Math.min(expireDays, WebUserService.SESSION_DAYS));
+        return new Date(cal.getTimeInMillis());
     }
 
     /**
@@ -1579,9 +1589,6 @@ public class MemberRepository extends DepotRepository
      * This should not be shorter than the period for which we want to create a funnel report.
      */
     protected static final long ENTRY_VECTOR_EXPIRE = FUNNEL_TOTAL_DAYS * 24*60*60*1000L;
-
-    /** Period after which we expire session records. */
-    protected static final long SESSION_RECORD_EXPIRE = 6 * 30 * 24*60*60*1000L;
 
     /** A "like" pattern that matches permaguest accounts. */
     protected static final String PERMA_PATTERN = MemberMailUtil.makePermaguestEmail("%");

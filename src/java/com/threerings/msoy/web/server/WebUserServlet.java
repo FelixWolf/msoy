@@ -30,6 +30,8 @@ import com.samskivert.io.StreamUtil;
 import com.samskivert.util.ObjectUtil;
 import com.samskivert.util.StringUtil;
 
+import com.samskivert.servlet.util.CookieUtil;
+
 import com.threerings.presents.server.PresentsDObjectMgr;
 
 import com.threerings.user.OOOUser;
@@ -259,7 +261,6 @@ public class WebUserServlet extends MsoyServiceServlet
             }
 
             WebCreds creds = mrec.toCreds(authtok);
-            _mhelper.mapMemberId(creds.token, mrec.memberId);
             SessionData data = new SessionData();
             MemberMoney money = _moneyLogic.getMoneyFor(mrec.memberId);
             initSessionData(mrec, creds, money, data);
@@ -427,7 +428,8 @@ public class WebUserServlet extends MsoyServiceServlet
         throws ServiceException
     {
         MemberRecord mrec = requireAuthedUser();
-        _accountLogic.updatePassword(mrec, newPassword);
+        _accountLogic.changePassword(mrec, newPassword, CookieUtil.getCookieValue(
+            getThreadLocalRequest(), WebCreds.credsCookie()));
     }
 
     // from interface WebUserService
@@ -443,7 +445,7 @@ public class WebUserServlet extends MsoyServiceServlet
             log.info("Code mismatch for password reset", "id", memberId, "code", code);
             return false;
         }
-        _accountLogic.updatePassword(mrec, newPassword);
+        _accountLogic.changePassword(mrec, newPassword, null);
         return true;
     }
 
@@ -723,8 +725,6 @@ public class WebUserServlet extends MsoyServiceServlet
         AffiliateCookie.clear(getThreadLocalResponse());
         // start a new session (creating a token)
         WebCreds creds = mrec.toCreds(_memberRepo.startSession(mrec.memberId, expireDays));
-        // map that token to our member id for faster lookup
-        _mhelper.mapMemberId(creds.token, mrec.memberId);
         // finally fill in our various session data
         initSessionData(mrec, creds, _moneyLogic.getMoneyFor(mrec.memberId), data);
     }

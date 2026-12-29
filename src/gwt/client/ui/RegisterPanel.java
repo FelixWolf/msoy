@@ -207,7 +207,7 @@ public class RegisterPanel extends FlowPanel
         info.info = new AccountInfo();
         // info.info.realName = _rname.getText().trim();
         info.info.realName = "";
-        info.expireDays = 1; // TODO: unmagick?
+        info.expireDays = WebUserService.SESSION_DAYS;
         Invitation invite = CShell.frame.getActiveInvitation();
         info.inviteId = (invite == null) ? null : invite.inviteId;
         info.permaguestId = CShell.isPermaguest() ? CShell.getMemberId() : 0;

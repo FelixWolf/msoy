@@ -17,7 +17,6 @@ import com.threerings.msoy.server.ServerConfig;
 import com.threerings.msoy.server.persist.MemberRecord;
 import com.threerings.msoy.server.persist.MemberRepository;
 import com.threerings.msoy.server.util.MailSender;
-import com.threerings.msoy.web.server.MemberHelper;
 
 import static com.threerings.msoy.Log.log;
 
@@ -82,8 +81,7 @@ public class MsoyGameActionHandler extends GameActionHandler
         MemberNodeActions.bootMember(memberId);
 
         // then clear out their session data from the web client
-        _mhelper.clearSessionToken(memberId);
-        _memberRepo.clearSessions(memberId);
+        _memberRepo.clearSessions(memberId, null);
     }
 
     protected int getMemberId (String accountName)
@@ -97,6 +95,5 @@ public class MsoyGameActionHandler extends GameActionHandler
 
     // our dependencies
     @Inject protected MailSender _mailer;
-    @Inject protected MemberHelper _mhelper;
     @Inject protected MemberRepository _memberRepo;
 }
