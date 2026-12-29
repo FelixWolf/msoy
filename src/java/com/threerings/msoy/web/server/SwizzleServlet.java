@@ -26,7 +26,8 @@ public class SwizzleServlet extends HttpServlet
      */
     public static void setCookie (HttpServletRequest req, HttpServletResponse rsp, String token)
     {
-        if (!StringUtil.isBlank(token)) {
+        // the token may have come straight from the URL, so ignore things that aren't tokens
+        if (token != null && token.matches("[0-9A-Za-z_-]+")) {
             Cookie cookie = new Cookie(WebCreds.credsCookie(), token);
             cookie.setMaxAge(WebUserService.SESSION_DAYS * 24*60*60);
             cookie.setPath("/");

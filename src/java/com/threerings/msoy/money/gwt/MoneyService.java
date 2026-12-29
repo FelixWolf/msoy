@@ -80,7 +80,8 @@ public interface MoneyService extends RemoteService
     /**
      * Retrieves bling info for all the charities in the system.
      */
-    List<CharityBlingInfo> getCharityBlingInfo ();
+    List<CharityBlingInfo> getCharityBlingInfo ()
+        throws ServiceException;
 
     /**
      * Immediately cashes out the specified member (which must be a charity).  This will

@@ -64,6 +64,8 @@ public class StuffServlet extends MsoyServiceServlet
     public MediaDesc publishExternalMedia (String data, byte mimeType)
         throws ServiceException
     {
+        requireAuthedUser();
+
         ExternalUploadFile file = new ExternalUploadFile(data, mimeType);
         try {
             UploadUtil.publishUploadFile(file);

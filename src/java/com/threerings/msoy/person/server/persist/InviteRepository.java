@@ -18,6 +18,7 @@ import com.samskivert.depot.PersistentRecord;
 import com.threerings.presents.annotation.BlockingThread;
 
 import com.threerings.msoy.server.persist.MemberRecord;
+import com.threerings.msoy.server.util.SecureTokens;
 
 import static com.threerings.msoy.Log.log;
 
@@ -189,11 +190,7 @@ public class InviteRepository extends DepotRepository
         protected abstract boolean exists (String id);
 
         protected static String randomId () {
-            String rand = "";
-            for (int ii = 0; ii < ID_LENGTH; ii++) {
-                rand += ID_CHARACTERS.charAt((int)(Math.random() * ID_CHARACTERS.length()));
-            }
-            return rand;
+            return SecureTokens.generate(ID_CHARACTERS, ID_LENGTH);
         }
 
         protected String _name;

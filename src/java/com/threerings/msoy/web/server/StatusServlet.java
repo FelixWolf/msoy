@@ -58,6 +58,10 @@ public class StatusServlet extends HttpServlet
         throws IOException
     {
         final Details details = parseDetails(req.getPathInfo());
+        if (details != Details.NONE && !_supportFilter.isSupport(req)) {
+            rsp.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
+        }
         FutureTask<Map<String, ServerInfo>> task =
             new FutureTask<Map<String, ServerInfo>>(new Callable<Map<String, ServerInfo>>() {
             public Map<String, ServerInfo> call () throws Exception {
@@ -303,4 +307,5 @@ public class StatusServlet extends HttpServlet
     // our dependencies
     @Inject protected MsoyPeerManager _peerMan;
     @Inject protected RootDObjectManager _omgr;
+    @Inject protected SupportOnlyFilter _supportFilter;
 }

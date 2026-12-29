@@ -21,7 +21,8 @@
         -->
 
         <regexp name="htmlTitle" value="[a-zA-Z0-9\s-_',:\[\]!\./\\\(\)]+"/>
-        <regexp name="onsiteURL" value="([\w\\/\.\?=&amp;;#-~]+|#(\w)+)"/>
+        <!-- a colon is only OK after the path has started, otherwise this allows javascript: -->
+        <regexp name="onsiteURL" value="(?=.)(?!//)[\w\.%~-]*([/\?#][\w/\.\?=&amp;;:%\+,!~@\*'\(\)\$#-]*)?"/>
         <regexp name="offsiteURL" value="(\s)*((ht|f)tp(s?)://|mailto:)[A-Za-z0-9]+[~a-zA-Z0-9-_\.@#$%&amp;;:,\?=/\+!]*(\s)*"/>
         <regexp name="paragraph" value="([a-zA-Z0-9,'\.\s-_\(\)]|&amp;[0-9]{2};)*"/>
         <regexp name="number" value="[0-9]+"/>

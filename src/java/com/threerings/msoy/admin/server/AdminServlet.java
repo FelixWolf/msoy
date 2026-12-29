@@ -518,6 +518,8 @@ public class AdminServlet extends MsoyServiceServlet
     public BureauLauncherInfo[] getBureauLauncherInfo ()
         throws ServiceException
     {
+        requireSupportUser();
+
         final ServletWaiter<BureauLauncherInfo[]> waiter =
             new ServletWaiter<BureauLauncherInfo[]>("getBureauLauncherInfo");
 
@@ -696,7 +698,10 @@ public class AdminServlet extends MsoyServiceServlet
 
     // from AdminService
     public BroadcastHistoryResult getBroadcastHistory (int offset, int count, boolean needCount)
+        throws ServiceException
     {
+        requireSupportUser();
+
         BroadcastHistoryResult result = new BroadcastHistoryResult();
 
         // load count if needed

@@ -101,6 +101,8 @@ public class MoneyServlet extends MsoyServiceServlet
     public List<CashOutEntry> getBlingCashOutRequests ()
         throws ServiceException
     {
+        requireSupportUser();
+
         Map<Integer, CashOutInfo> blingMap = _moneyLogic.getBlingCashOutRequests();
 
         // Get all member names for the members in the map.
@@ -127,7 +129,10 @@ public class MoneyServlet extends MsoyServiceServlet
     }
 
     public List<CharityBlingInfo> getCharityBlingInfo ()
+        throws ServiceException
     {
+        requireSupportUser();
+
         // Get all charity members.
         List<CharityRecord> charities = _memberRepo.getCharities();
         Set<Integer> memberIds = Sets.newHashSet();

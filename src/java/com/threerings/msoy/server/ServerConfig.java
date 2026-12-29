@@ -24,8 +24,10 @@ import com.samskivert.jdbc.ConnectionProvider;
 import com.threerings.presents.client.Client;
 
 
+import com.threerings.msoy.data.all.DeploymentConfig;
 import com.threerings.msoy.game.gwt.GameInfo;
 import com.threerings.msoy.server.persist.RepositoryUtil;
+import com.threerings.msoy.server.util.SecureTokens;
 
 import static com.threerings.msoy.Log.log;
 
@@ -409,16 +411,35 @@ public class ServerConfig
         cloudKey = config.getValue("cloud_key", "key");
         cloudSigningKeyId = config.getValue("cloud_signing_key_id", "id");
         cloudSigningKey = config.getValue("cloud_signing_key", "");
-        sharedSecret = config.getValue("server_secret", "");
+        sharedSecret = getSecret("server_secret", false);
         eventRemoteURI = config.getValue("event_remote_uri", "");
         eventLogSpoolDir = config.getValue("event_log_spool_dir", "");
         eventLogDebugDisplay = config.getValue("event_log_debug", false);
         recaptchaPublicKey = config.getValue("recaptcha_public", "");
         recaptchaPrivateKey = config.getValue("recaptcha_private", "");
-        bureauSharedSecret = config.getValue("bureau_secret", "");
+        bureauSharedSecret = getSecret("bureau_secret", DeploymentConfig.devDeployment);
         localBureaus = config.getValue("local_bureaus", true);
-        windowSharedSecret = config.getValue("window_secret", "");
+        windowSharedSecret = getSecret("window_secret", DeploymentConfig.devDeployment);
         autoRestart = config.getValue("auto_restart", false);
         longInvokerUnit = config.getValue("long_invoker_unit", 3000);
+    }
+
+    /**
+     * Returns a secret from our configuration. If it hasn't been configured we make one up, as
+     * anyone would be able to forge things like email validation codes (which log you in) if we
+     * were to use a blank one.
+     *
+     * @param allowBlank if true a missing secret is left blank.
+     */
+    protected static String getSecret (String name, boolean allowBlank)
+    {
+        String secret = config.getValue(name, "").trim();
+        if (secret.length() == 0 && !allowBlank) {
+            log.warning("No '" + name + "' configured in msoy-server.properties, using a random " +
+                        "one. Links in emails that were already sent will stop working whenever " +
+                        "the server restarts, and other servers will not be able to connect.");
+            secret = SecureTokens.generate();
+        }
+        return secret;
     }
 }

@@ -44,7 +44,8 @@ public class HTMLSanitizer
         try {
             _policy = Policy.getInstance(policyLoc.openStream());
         } catch (Exception e) {
-            log.warning("Failed to parse HTML sanitizer policy file", "loc", policyLoc, e);
+            throw new RuntimeException(
+                "Failed to parse HTML sanitizer policy file [loc=" + policyLoc + "]", e);
         }
     }
 }

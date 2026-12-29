@@ -440,9 +440,7 @@ public class WebUserServlet extends MsoyServiceServlet
             return false;
         }
         if (!_accountLogic.validatePasswordResetCode(mrec.accountName, code)) {
-            String actual = _accountLogic.generatePasswordResetCode(mrec.accountName);
-            log.info("Code mismatch for password reset [id=" + memberId + ", code=" + code +
-                     ", actual=" + actual + "].");
+            log.info("Code mismatch for password reset", "id", memberId, "code", code);
             return false;
         }
         _accountLogic.updatePassword(mrec, newPassword);

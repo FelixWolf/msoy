@@ -7,9 +7,11 @@ import java.io.File;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.io.Writer;
+import java.util.EnumSet;
 import java.util.Enumeration;
 import java.util.Map;
 
+import javax.servlet.DispatcherType;
 import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
@@ -28,6 +30,7 @@ import org.eclipse.jetty.server.HttpConnectionFactory;
 import org.eclipse.jetty.server.RequestLogWriter;
 import org.eclipse.jetty.server.ServerConnector;
 import org.eclipse.jetty.server.handler.ErrorHandler;
+import org.eclipse.jetty.servlet.FilterHolder;
 import org.eclipse.jetty.servlet.ServletContextHandler;
 
 import com.samskivert.io.StreamUtil;
@@ -163,6 +166,13 @@ public class MsoyHttpServer extends PulseHttpServer
         for (Map.Entry<String, HttpServlet> entry : _servlets.entrySet()) {
             context.addServlet(new PulseServletHolder(entry.getValue()), entry.getKey());
         }
+
+        // our performance metrics are nobody else's business
+        context.addFilter(new FilterHolder(_injector.getInstance(SupportOnlyFilter.class)),
+                          "/pulse/*", EnumSet.of(DispatcherType.REQUEST));
+
+        // don't list the contents of directories
+        context.setInitParameter("org.eclipse.jetty.servlet.Default.dirAllowed", "false");
 
         // wire up serving of static content
         context.setWelcomeFiles(new String[] { "index.html" });

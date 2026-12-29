@@ -37,6 +37,7 @@ import com.threerings.msoy.server.AuthenticationDomain.Account;
 import com.threerings.msoy.server.persist.MemberRecord;
 import com.threerings.msoy.server.persist.MemberRepository;
 import com.threerings.msoy.server.util.MailSender;
+import com.threerings.msoy.server.util.SecureTokens;
 import com.threerings.msoy.web.gwt.ExternalSiteId;
 import com.threerings.msoy.web.gwt.ServiceCodes;
 import com.threerings.msoy.web.server.AffiliateCookie;
@@ -182,8 +183,7 @@ public class AccountLogic
         throws ServiceException
     {
         // TODO: handle affiliate.autoFriend
-        String email = MemberMailUtil.makePermaguestEmail(
-            StringUtil.md5hex(System.currentTimeMillis() + ":" + ipAddress + ":" + Math.random()));
+        String email = MemberMailUtil.makePermaguestEmail(SecureTokens.generate());
         String displayName = _serverMsgs.getBundle("server").get("m.permaguest_name");
         AccountData data = new AccountData(false, email, PERMAGUEST_PASSWORD, displayName,
             new VisitorInfo(checkCreateId(email, visitorId), false), themeId, affiliate);

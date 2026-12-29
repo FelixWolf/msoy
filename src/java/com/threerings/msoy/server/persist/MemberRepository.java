@@ -67,6 +67,7 @@ import com.threerings.msoy.data.all.MemberMailUtil;
 import com.threerings.msoy.data.all.MemberName;
 import com.threerings.msoy.person.server.persist.ProfileRecord;
 import com.threerings.msoy.server.persist.MemberRecord.Flag;
+import com.threerings.msoy.server.util.SecureTokens;
 import com.threerings.msoy.web.gwt.ExternalSiteId;
 import com.threerings.msoy.web.gwt.MemberCard;
 import com.threerings.msoy.web.gwt.WebUserService;
@@ -576,7 +577,7 @@ public class MemberRepository extends DepotRepository
             // if that didn't work create a new one
             session = new SessionRecord();
             session.memberId = memberId;
-            session.token = StringUtil.md5hex("" + memberId + now + Math.random());
+            session.token = SecureTokens.generate();
             session.expires = expires;
 
             // record it

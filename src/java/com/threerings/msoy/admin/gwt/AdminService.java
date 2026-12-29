@@ -260,5 +260,6 @@ public interface AdminService extends RemoteService
     /**
      * Gets a page of user paid broadcast message history.
      */
-    BroadcastHistoryResult getBroadcastHistory (int offset, int count, boolean needCount);
+    BroadcastHistoryResult getBroadcastHistory (int offset, int count, boolean needCount)
+        throws ServiceException;
 }

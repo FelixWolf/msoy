@@ -92,6 +92,14 @@ public class GalleryServlet extends MsoyServiceServlet
     public void deleteGallery (int galleryId)
         throws ServiceException
     {
+        MemberRecord member = requireAuthedUser();
+        GalleryRecord gallery = _galleryRepo.loadGallery(galleryId);
+        if (gallery == null) {
+            throw new ServiceException(ProfileCodes.E_GALLERY_DOES_NOT_EXIST);
+        }
+        if (gallery.ownerId != member.memberId && !member.isSupport()) {
+            throw new ServiceException(ServiceCodes.E_ACCESS_DENIED);
+        }
         _galleryRepo.deleteGallery(galleryId);
     }
 

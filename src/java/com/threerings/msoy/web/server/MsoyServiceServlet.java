@@ -13,6 +13,7 @@ import com.google.gwt.user.client.rpc.SerializationException;
 import com.google.gwt.user.server.rpc.RPC;
 import com.google.gwt.user.server.rpc.RPCRequest;
 import com.google.gwt.user.server.rpc.RemoteServiceServlet;
+import com.google.gwt.user.server.rpc.SerializationPolicy;
 import com.google.gwt.user.server.rpc.UnexpectedException;
 import com.google.inject.Inject;
 
@@ -56,6 +57,20 @@ public class MsoyServiceServlet extends RemoteServiceServlet
     //     }
     //     super.onAfterResponseSerialized(payload);
     // }
+
+    @Override // from RemoteServiceServlet
+    protected SerializationPolicy doGetSerializationPolicy (
+        HttpServletRequest req, String moduleBaseURL, String strongName)
+    {
+        // if we return null GWT falls back to a "legacy" policy that allows clients to send us
+        // instances of all manner of classes that our services don't use
+        SerializationPolicy policy =
+            super.doGetSerializationPolicy(req, moduleBaseURL, strongName);
+        if (policy == null) {
+            throw new IncompatibleRemoteServiceException("Unknown serialization policy");
+        }
+        return policy;
+    }
 
     /**
      * Returns the member record for the member making this service request, or null if their

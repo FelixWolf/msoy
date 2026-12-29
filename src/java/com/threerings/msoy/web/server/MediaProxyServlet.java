@@ -19,6 +19,7 @@ import javax.servlet.http.HttpServletResponse;
 import org.apache.commons.io.IOUtils;
 
 import com.samskivert.io.StreamUtil;
+import com.samskivert.util.StringUtil;
 
 import com.threerings.msoy.data.all.DeploymentConfig;
 import com.threerings.msoy.server.ServerConfig;
@@ -62,7 +63,17 @@ public class MediaProxyServlet extends HttpServlet
         try {
             // determine the path to the media they requested
             URL requrl = new URL(req.getRequestURL().toString());
-            String rsrc = requrl.getPath().substring(DeploymentConfig.PROXY_PREFIX.length());
+            String rsrc = StringUtil.deNull(req.getPathInfo());
+            if (!rsrc.matches("/[A-Za-z0-9_-]+(\\.[A-Za-z0-9]+)?")) { // media all lives in one place
+                rsp.sendError(HttpServletResponse.SC_NOT_FOUND);
+                return;
+            }
+            rsrc = rsrc.substring(1);
+
+            // this is served from the same place as our web pages, so make sure that browsers never
+            // mistake something uploaded by a user for one of them
+            rsp.setContentType("application/octet-stream");
+            rsp.setHeader("X-Content-Type-Options", "nosniff");
 
             // reroute the URL to our media server
             URL url = new URL(ServerConfig.mediaURL + rsrc);
@@ -71,6 +82,10 @@ public class MediaProxyServlet extends HttpServlet
             // the file system instead of proxying (Jetty 6 doesn't like to proxy from itself)
             if (requrl.getHost().equals(url.getHost())) {
                 File media = new File(ServerConfig.mediaDir, rsrc);
+                if (!media.isFile()) {
+                    rsp.sendError(HttpServletResponse.SC_NOT_FOUND);
+                    return;
+                }
                 in = new FileInputStream(media);
 
             } else {
