@@ -12,9 +12,8 @@ import java.util.Collection;
 import java.util.Map.Entry;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 import com.google.common.collect.Maps;
@@ -76,6 +75,8 @@ public class BlingPoolDistributor
     // from interface Lifecycle.Component
     public void shutdown ()
     {
+        // don't wait for our next run, which can be a day away and would keep the server alive
+        _executor.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
         _executor.shutdown();
     }
 
@@ -250,8 +251,7 @@ public class BlingPoolDistributor
         // bling is not part of a user's runtime money.
     }
 
-    protected final ScheduledExecutorService _executor =
-        Executors.newSingleThreadScheduledExecutor();
+    protected final ScheduledThreadPoolExecutor _executor = new ScheduledThreadPoolExecutor(1);
 
     // dependencies
     @Inject protected MemberRepository _memberRepo;
