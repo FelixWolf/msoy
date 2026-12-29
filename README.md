@@ -59,6 +59,22 @@ once:
 git submodule update --init projects/narya
 ```
 
+### Ruffle
+
+The Flash content runs in [Ruffle], in a patched version that keeps user-made avatars, furniture and
+games away from the page and the world client; the official builds don't do that. The built files are
+in `pages/js/ruffle`, so you only need the source to change or update Ruffle:
+
+```
+git submodule update --init projects/ruffle
+./build-ruffle.sh
+```
+
+See `projects/ruffle/core/src/isolation.rs` for what the patch does. It relies on user-made media being
+served from another host name than the website.
+
+[Ruffle]: https://ruffle.rs
+
 ## Running a test instance
 
 It is possible to run a test instance of the Whirled server on a developer machine. A variety of

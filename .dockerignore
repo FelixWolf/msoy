@@ -5,6 +5,9 @@ log/
 packages/
 docker/
 
+# Only its built files are needed, which are in pages/js/ruffle
+projects/ruffle/
+
 # Build outputs (mirrors .gitignore, minus etc/{test,prod}/*.properties|*.conf
 # — those are gitignored local config inputs, not generated outputs, and the
 # build actually needs them). Excluded so stale host build state (e.g.

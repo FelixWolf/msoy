@@ -4,3 +4,6 @@
 [submodule "projects/narya"]
 	path = projects/narya
 	url = https://github.com/threerings/narya.git
+[submodule "projects/ruffle"]
+	path = projects/ruffle
+	url = git@github.com:FelixWolf/ruffle.git
