@@ -129,7 +129,7 @@ public class MoneyMessageListener
      */
     protected void listen (String command, AckingMessageListener listener)
     {
-        if (ServerConfig.getAMQPMessageConfig() == null) {
+        if (ServerConfig.getAMQPConnectionFactory() == null) {
             return; // messaging is not activated, so no listening
         }
 

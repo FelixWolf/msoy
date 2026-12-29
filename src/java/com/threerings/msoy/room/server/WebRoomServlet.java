@@ -10,9 +10,8 @@ import com.google.common.base.Function;
 import com.google.common.base.Predicate;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
+import com.google.common.primitives.Ints;
 import com.google.inject.Inject;
-
-import org.apache.commons.lang.ArrayUtils;
 
 import com.samskivert.util.ServiceWaiter.TimeoutException;
 
@@ -192,7 +191,7 @@ public class WebRoomServlet extends MsoyServiceServlet
         throws ServiceException
     {
         // Fetch winners from server properties file; these are ordered starting with 1st place.
-        Integer[] winnerSceneIds = ArrayUtils.toObject(ServerConfig.getContestWinningSceneIds());
+        List<Integer> winnerSceneIds = Ints.asList(ServerConfig.getContestWinningSceneIds());
         Iterable<SceneRecord> winners = _sceneRepo.loadScenes(Lists.newArrayList(winnerSceneIds));
         return Lists.newArrayList(Iterables.transform(winners, TO_ROOM_INFO));
     }

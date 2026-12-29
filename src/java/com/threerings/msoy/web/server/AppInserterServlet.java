@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.PrintWriter;
 
 import javax.servlet.ServletException;
+import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
@@ -14,18 +15,14 @@ import com.google.inject.Inject;
 import com.google.inject.Singleton;
 
 import org.apache.velocity.VelocityContext;
-import org.apache.velocity.app.VelocityEngine;
-
-import org.mortbay.jetty.servlet.DefaultServlet;
 
 import com.samskivert.io.StreamUtil;
 import com.samskivert.util.StringUtil;
 
-import com.samskivert.velocity.VelocityUtil;
-
 import com.threerings.msoy.facebook.server.FacebookLogic;
 import com.threerings.msoy.facebook.server.persist.FacebookInfoRecord;
 import com.threerings.msoy.facebook.server.persist.FacebookRepository;
+import com.threerings.msoy.server.util.VelocityUtil;
 import com.threerings.msoy.web.gwt.ArgNames;
 
 import static com.threerings.msoy.Log.log;
@@ -36,7 +33,7 @@ import static com.threerings.msoy.Log.log;
  * when the requirement arises.
  */
 @Singleton
-public class AppInserterServlet extends DefaultServlet
+public class AppInserterServlet extends HttpServlet
 {
     @Override
     protected void doGet (HttpServletRequest req, HttpServletResponse rsp)
@@ -58,10 +55,9 @@ public class AppInserterServlet extends DefaultServlet
             VelocityContext ctx = new VelocityContext();
             ctx.put("apiKey", fbInfo.apiKey);
             PrintWriter pout = new PrintWriter(rsp.getOutputStream());
-            VelocityEngine ve = VelocityUtil.createEngine();
             String URI = req.getRequestURI();
             rsp.setContentType(getServletContext().getMimeType(URI));
-            ve.mergeTemplate("rsrc" + URI + ".tmpl", "UTF-8", ctx, pout);
+            VelocityUtil.merge("rsrc" + URI + ".tmpl", ctx, pout);
             StreamUtil.close(pout);
 
         } catch (Exception ex) {

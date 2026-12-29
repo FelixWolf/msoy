@@ -13,6 +13,9 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import com.google.common.primitives.Ints;
 
+import com.rabbitmq.client.Address;
+import com.rabbitmq.client.ConnectionFactory;
+
 import com.samskivert.util.Config;
 import com.samskivert.util.StringUtil;
 
@@ -20,7 +23,6 @@ import com.samskivert.jdbc.ConnectionProvider;
 
 import com.threerings.presents.client.Client;
 
-import com.threerings.messaging.amqp.AMQPMessageConfig;
 
 import com.threerings.msoy.game.gwt.GameInfo;
 import com.threerings.msoy.server.persist.RepositoryUtil;
@@ -270,19 +272,26 @@ public class ServerConfig
      * Returns the configuration of the AMQP messaging server. If no messaging server is
      * configured, this will return null.
      */
-    public static AMQPMessageConfig getAMQPMessageConfig ()
+    public static ConnectionFactory getAMQPConnectionFactory ()
     {
-        String addresses = config.getValue("messaging.server.addresses", "");
-        if ("".equals(addresses)) {
-            // No messaging server configured.
+        if (getAMQPAddresses().length == 0) {
             return null;
         }
-        return new AMQPMessageConfig(addresses,
-            config.getValue("messaging.server.virtualhost", ""),
-            config.getValue("messaging.server.username", ""),
-            config.getValue("messaging.server.password", ""),
-            config.getValue("messaging.server.realm", ""),
-            config.getValue("messaging.server.heartbeat", 0));
+        ConnectionFactory factory = new ConnectionFactory();
+        factory.setVirtualHost(config.getValue("messaging.server.virtualhost", ""));
+        factory.setUsername(config.getValue("messaging.server.username", ""));
+        factory.setPassword(config.getValue("messaging.server.password", ""));
+        factory.setRequestedHeartbeat(config.getValue("messaging.server.heartbeat", 0));
+        return factory;
+    }
+
+    /**
+     * Returns the addresses of our AMQP messaging servers, if any.
+     */
+    public static Address[] getAMQPAddresses ()
+    {
+        String addresses = config.getValue("messaging.server.addresses", "").trim();
+        return addresses.isEmpty() ? new Address[0] : Address.parseAddresses(addresses);
     }
 
     /** The pattern via which we obtain our node id from our name. */

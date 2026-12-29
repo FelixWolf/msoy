@@ -36,7 +36,6 @@ import com.threerings.presents.dobj.RootDObjectManager;
 import com.threerings.presents.peer.data.NodeObject;
 import com.threerings.presents.peer.server.PeerManager.NodeAction;
 
-import com.threerings.s3.client.S3Connection;
 import com.threerings.web.gwt.ServiceException;
 import com.threerings.web.server.ServletWaiter;
 
@@ -100,9 +99,9 @@ import com.threerings.msoy.web.gwt.Promotion;
 import com.threerings.msoy.web.gwt.ServiceCodes;
 import com.threerings.msoy.web.gwt.WebCreds;
 import com.threerings.msoy.web.server.InvalidationAPI;
+import com.threerings.msoy.web.server.S3Client;
 import com.threerings.msoy.web.server.MsoyServiceServlet;
 
-import org.apache.commons.httpclient.HostConfiguration;
 
 import static com.threerings.msoy.Log.log;
 
@@ -501,10 +500,7 @@ public class AdminServlet extends MsoyServiceServlet
 
         try {
             // delete the media from S3
-            HostConfiguration host = new HostConfiguration();
-            host.setHost(ServerConfig.mediaS3Host, ServerConfig.mediaS3Port, ServerConfig.mediaS3Secure?"https":"http");
-            S3Connection s3Conn = new S3Connection(ServerConfig.mediaS3Id, ServerConfig.mediaS3Key, host);
-            s3Conn.deleteObject(ServerConfig.mediaS3Bucket, fileName);
+            S3Client.create().deleteObject(ServerConfig.mediaS3Bucket, fileName);
 
             // invalidate it in the cloud
             InvalidationAPI cloudConn = new InvalidationAPI(

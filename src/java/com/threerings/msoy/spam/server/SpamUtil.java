@@ -8,13 +8,12 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
 import org.apache.velocity.VelocityContext;
-import org.apache.velocity.app.VelocityEngine;
 
 import com.samskivert.util.StringUtil;
 
-import com.samskivert.velocity.VelocityUtil;
 
 import com.threerings.msoy.server.ServerConfig;
+import com.threerings.msoy.server.util.VelocityUtil;
 
 import static com.threerings.msoy.Log.log;
 
@@ -49,8 +48,7 @@ public class SpamUtil
             VelocityContext ctx = new VelocityContext();
             ctx.put("base_url", ServerConfig.getServerURL());
             ctx.put("content", body);
-            VelocityEngine ve = VelocityUtil.createEngine();
-            ve.mergeTemplate("rsrc/email/wrapper/message.html", "UTF-8", ctx, swout);
+            VelocityUtil.merge("rsrc/email/wrapper/message.html", ctx, swout);
             return swout.toString();
 
         } catch (Exception e) {

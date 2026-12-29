@@ -8,6 +8,7 @@ import java.io.PrintWriter;
 import java.util.Map;
 
 import javax.servlet.ServletException;
+import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
@@ -16,22 +17,22 @@ import com.google.inject.Inject;
 import com.google.inject.Singleton;
 
 import org.apache.velocity.VelocityContext;
-import org.apache.velocity.app.VelocityEngine;
-
-import org.mortbay.jetty.servlet.DefaultServlet;
+import org.apache.velocity.exception.ResourceNotFoundException;
 
 import com.samskivert.io.StreamUtil;
-
-import com.samskivert.velocity.VelocityUtil;
+import com.samskivert.util.StringUtil;
 
 import com.threerings.msoy.data.all.Theme;
 import com.threerings.msoy.group.server.ThemeLogic;
 import com.threerings.msoy.group.server.persist.ThemeRecord;
 import com.threerings.msoy.group.server.persist.ThemeRepository;
+import com.threerings.msoy.server.util.VelocityUtil;
 import com.threerings.msoy.web.gwt.ArgNames;
 
+import static com.threerings.msoy.Log.log;
+
 @Singleton
-public class ThemedTemplateServlet extends DefaultServlet
+public class ThemedTemplateServlet extends HttpServlet
 {
     @Override
     protected void doGet (HttpServletRequest req, HttpServletResponse rsp)
@@ -60,13 +61,17 @@ public class ThemedTemplateServlet extends DefaultServlet
 
         try {
             PrintWriter pout = new PrintWriter(rsp.getOutputStream());
-            VelocityEngine ve = VelocityUtil.createEngine();
-            String URI = req.getRequestURI();
+            // use the decoded and canonicalized path; the raw URI may contain anything
+            String URI = req.getServletPath() + StringUtil.deNull(req.getPathInfo());
             rsp.setContentType(getServletContext().getMimeType(URI));
-            ve.mergeTemplate("rsrc" + URI + ".tmpl", "UTF-8", ctx, pout);
+            VelocityUtil.merge("rsrc" + URI + ".tmpl", ctx, pout);
             StreamUtil.close(pout);
 
+        } catch (ResourceNotFoundException rnfe) {
+            rsp.sendError(HttpServletResponse.SC_NOT_FOUND);
+
         } catch (Exception ex) {
+            log.warning("Failed to expand template", "uri", req.getRequestURI(), ex);
             rsp.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         }
     }

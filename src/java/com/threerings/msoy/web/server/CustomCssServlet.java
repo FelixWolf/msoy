@@ -6,13 +6,12 @@ package com.threerings.msoy.web.server;
 import java.io.IOException;
 
 import javax.servlet.ServletException;
+import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
-
-import org.mortbay.jetty.servlet.DefaultServlet;
 
 import com.threerings.orth.data.MediaDesc;
 
@@ -25,7 +24,7 @@ import com.threerings.msoy.web.gwt.ArgNames;
  * Serves a themed group's custom CSS.
  */
 @Singleton
-public class CustomCssServlet extends DefaultServlet
+public class CustomCssServlet extends HttpServlet
 {
     @Override
     protected void doGet (HttpServletRequest req, HttpServletResponse rsp)

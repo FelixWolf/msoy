@@ -6,15 +6,13 @@ package com.threerings.msoy.web.server;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.output.NullOutputStream;
-
-import org.semanticdesktop.aperture.mime.identifier.MimeTypeIdentifier;
-import org.semanticdesktop.aperture.mime.identifier.magic.MagicMimeTypeIdentifier;
 
 import com.samskivert.io.StreamUtil;
 import com.samskivert.util.StringUtil;
@@ -81,7 +79,7 @@ public abstract class UploadFile
 
         // read from the input stream and append to the digest, sending the bits to /dev/null
         InputStream digestIn = new DigestInputStream(getInputStream(), digest);
-        OutputStream devOut = new NullOutputStream();
+        OutputStream devOut = NullOutputStream.INSTANCE;
         try {
             IOUtils.copy(digestIn, devOut);
 
@@ -110,23 +108,42 @@ public abstract class UploadFile
 
         // if we could not discern from the file path, try determining the mime type
         // from the file data itself.
-        byte[] firstBytes = new byte[_mimeMagic.getMinArrayLength()];
-        String mimeString = null;
-
-        // Read identifying bytes from the uploaded file
-        if (getInputStream().read(firstBytes, 0, firstBytes.length) < firstBytes.length) {
-            return MediaMimeTypes.INVALID_MIME_TYPE;
+        byte[] header = new byte[MAGIC_LENGTH];
+        InputStream in = getInputStream();
+        try {
+            IOUtils.read(in, header); // leaves zeros at the end if there's not enough data
+        } finally {
+            StreamUtil.close(in);
         }
-
-        // Sufficient data was read, attempt magic identification
-        mimeString = _mimeMagic.identify(firstBytes, getOriginalName(), null);
-
-        if (mimeString != null) {
-            // XXX debugging; want to know the effectiveness, any false hits,
-            // and what types of files are being uploaded -- landonf (March 5, 2007)
-            log.info("Magically determined unknown mime type [type=" + mimeString +
+        mimeType = sniffMimeType(header);
+        if (mimeType != MediaMimeTypes.INVALID_MIME_TYPE) {
+            log.info("Magically determined unknown mime type [type=" +
+                     MediaMimeTypes.mimeTypeToString(mimeType) +
                      ", name=" + getOriginalName() + "].");
-            return MediaMimeTypes.stringToMimeType(mimeString);
+        }
+        return mimeType;
+    }
+
+    /**
+     * Identifies the types of media that we support by the first {@link #MAGIC_LENGTH} bytes.
+     */
+    public static byte sniffMimeType (byte[] header)
+    {
+        String magic = new String(header, StandardCharsets.ISO_8859_1);
+        if (magic.startsWith("\u0089PNG\r\n\u001a\n")) {
+            return MediaMimeTypes.IMAGE_PNG;
+        } else if (magic.startsWith("\u00ff\u00d8\u00ff")) {
+            return MediaMimeTypes.IMAGE_JPEG;
+        } else if (magic.startsWith("GIF87a") || magic.startsWith("GIF89a")) {
+            return MediaMimeTypes.IMAGE_GIF;
+        } else if (magic.startsWith("ID3") || magic.startsWith("\u00ff\u00fb")) {
+            return MediaMimeTypes.AUDIO_MPEG;
+        } else if (magic.startsWith("FLV\u0001")) {
+            return MediaMimeTypes.VIDEO_FLASH;
+        } else if (magic.startsWith("FWS") || magic.startsWith("CWS")) {
+            return MediaMimeTypes.APPLICATION_SHOCKWAVE_FLASH;
+        } else if (magic.startsWith("PK\u0003\u0004")) {
+            return MediaMimeTypes.APPLICATION_ZIP;
         } else {
             return MediaMimeTypes.INVALID_MIME_TYPE;
         }
@@ -135,8 +152,8 @@ public abstract class UploadFile
     protected byte _detectedMimeType;
     protected String _hash;
 
-    /** A magic mime type identifier. */
-    protected final MimeTypeIdentifier _mimeMagic = new MagicMimeTypeIdentifier();
+    /** The number of bytes needed to identify the media we support. */
+    protected static final int MAGIC_LENGTH = 8;
 
     /** Used when generating the hash */
     protected static final int HASH_BUFFER_SIZE = 4096;

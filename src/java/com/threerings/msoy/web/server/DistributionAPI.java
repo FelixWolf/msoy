@@ -12,10 +12,6 @@ import javax.xml.stream.XMLStreamException;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 
-import org.apache.commons.httpclient.methods.DeleteMethod;
-import org.apache.commons.httpclient.methods.GetMethod;
-import org.apache.commons.httpclient.methods.PostMethod;
-import org.apache.commons.httpclient.methods.PutMethod;
 
 /**
  *
@@ -347,7 +343,7 @@ public class DistributionAPI extends CloudfrontConnection
         throws CloudfrontException
     {
         // GET /2010-08-01/distribution?Marker=value&MaxItems=value
-        GetMethod method = new GetMethod(API.DISTRIBUTION.build());
+        Request method = new Request("GET", API.DISTRIBUTION.build());
         return execute(method, new ElementListBuilder<DistributionSummary>("DistributionList") {
             @Override protected DistributionSummary createElement () {
                 return new DistributionSummary();
@@ -362,7 +358,7 @@ public class DistributionAPI extends CloudfrontConnection
         throws CloudfrontException
     {
         // GET /2010-08-01/distribution/DistID
-        GetMethod method = new GetMethod(API.DISTRIBUTION.build(distribution));
+        Request method = new Request("GET", API.DISTRIBUTION.build(distribution));
         return execute(method, new Distribution());
     }
 
@@ -373,7 +369,7 @@ public class DistributionAPI extends CloudfrontConnection
         throws CloudfrontException
     {
         // GET /2010-08-01/distribution/DistID/config
-        GetMethod method = new GetMethod(API.DISTRIBUTION.build(distribution, "config"));
+        Request method = new Request("GET", API.DISTRIBUTION.build(distribution, "config"));
         DistributionConfig config = execute(method, new DistributionConfig());
         return Tagged.tag(method, config);
     }
@@ -385,7 +381,7 @@ public class DistributionAPI extends CloudfrontConnection
         throws CloudfrontException
     {
         // POST /2010-08-01/distribution
-        return execute(new PostMethod(API.DISTRIBUTION.build()), config, new Distribution());
+        return execute(new Request("POST", API.DISTRIBUTION.build()), config, new Distribution());
     }
 
     public Distribution putConfig (String distribution, Tagged<DistributionConfig> config)
@@ -393,7 +389,7 @@ public class DistributionAPI extends CloudfrontConnection
     {
         // PUT /2010-08-01/distribution/DistID/config
         return execute(
-            new PutMethod(API.DISTRIBUTION.build(distribution, "config")),
+            new Request("PUT", API.DISTRIBUTION.build(distribution, "config")),
             config, new Distribution());
     }
 
@@ -401,8 +397,8 @@ public class DistributionAPI extends CloudfrontConnection
         throws CloudfrontException
     {
         // DELETE /2010-08-01/distribution/DistID
-        DeleteMethod method = new DeleteMethod(API.ORIGIN_ACCESS_ID.build(distribution));
-        method.addRequestHeader("If-Match", tag);
+        Request method = new Request("DELETE", API.ORIGIN_ACCESS_ID.build(distribution));
+        method.headers.put("If-Match", tag);
         execute(method, null);
     }
 }

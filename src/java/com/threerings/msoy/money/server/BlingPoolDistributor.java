@@ -4,27 +4,22 @@
 package com.threerings.msoy.money.server;
 
 import java.text.DateFormat;
-import java.text.ParseException;
+import java.time.Duration;
+import java.time.LocalTime;
+import java.time.ZonedDateTime;
 import java.util.Calendar;
 import java.util.Collection;
 import java.util.Map.Entry;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.google.inject.Inject;
-
-import org.quartz.CronTrigger;
-import org.quartz.Job;
-import org.quartz.JobDetail;
-import org.quartz.JobExecutionContext;
-import org.quartz.JobExecutionException;
-import org.quartz.Scheduler;
-import org.quartz.SchedulerException;
-import org.quartz.impl.DirectSchedulerFactory;
-import org.quartz.spi.JobFactory;
-import org.quartz.spi.TriggerFiredBundle;
 
 import com.samskivert.util.Calendars;
 import com.samskivert.util.Lifecycle;
@@ -67,23 +62,6 @@ public class BlingPoolDistributor
     // from interface Lifecycle.Component
     public void init ()
     {
-        try {
-            // Create the quartz scheduler, with 1 thread.
-            DirectSchedulerFactory.getInstance().createVolatileScheduler(1);
-            _scheduler = DirectSchedulerFactory.getInstance().getScheduler();
-            _scheduler.setJobFactory(new DistributorFactory());
-
-            final JobDetail job = new JobDetail("Bling Distributor", GROUP, DistributorJob.class);
-            final CronTrigger trigger = new CronTrigger("Bling Distributor", GROUP);
-            trigger.setCronExpression(EXECUTE_SCHEDULE);
-            _scheduler.scheduleJob(job, trigger);
-
-        } catch (SchedulerException se) {
-            throw new IllegalStateException(se);
-        } catch (ParseException pe) {
-            throw new IllegalStateException(pe);
-        }
-
         // Get the money config record, automatically creating it if it doesn't currently exist.
         MoneyConfigRecord confRecord = _repo.getMoneyConfig(false);
 
@@ -92,21 +70,50 @@ public class BlingPoolDistributor
         // node while the bling distribution is occurring (highly unlikely).
         _repo.completeBlingDistribution(confRecord.lastDistributedBling);
 
-        try {
-            _scheduler.start();
-        } catch (SchedulerException se) {
-            throw new IllegalStateException(se);
-        }
+        scheduleNext();
     }
 
     // from interface Lifecycle.Component
     public void shutdown ()
     {
+        _executor.shutdown();
+    }
+
+    /**
+     * Schedules our next run. We do this one run at a time so that we run at the desired local
+     * time even if daylight saving time starts or ends in between.
+     */
+    protected void scheduleNext ()
+    {
+        long delay = millisUntilNextRun(ZonedDateTime.now());
         try {
-            _scheduler.shutdown();
-        } catch (SchedulerException se) {
-            throw new IllegalStateException(se);
+            _executor.schedule(new Runnable() {
+                public void run () {
+                    try {
+                        BlingPoolDistributor.this.run();
+                    } catch (Throwable t) {
+                        log.error("Exception occurred while running the bling distributor.", t);
+                    } finally {
+                        scheduleNext();
+                    }
+                }
+            }, delay, TimeUnit.MILLISECONDS);
+        } catch (RejectedExecutionException ree) {
+            // we're shutting down
         }
+    }
+
+    /**
+     * Returns the number of milliseconds until the first time we should run after the supplied
+     * time.
+     */
+    public static long millisUntilNextRun (ZonedDateTime now)
+    {
+        ZonedDateTime next = now.toLocalDate().atTime(EXECUTE_TIME).atZone(now.getZone());
+        if (!next.isAfter(now)) {
+            next = now.toLocalDate().plusDays(1).atTime(EXECUTE_TIME).atZone(now.getZone());
+        }
+        return Duration.between(now, next).toMillis();
     }
 
     /**
@@ -243,33 +250,8 @@ public class BlingPoolDistributor
         // bling is not part of a user's runtime money.
     }
 
-    /** Necessary because DistributorJob is not a static class. */
-    protected class DistributorFactory implements JobFactory
-    {
-        public Job newJob (TriggerFiredBundle bundle)
-        {
-            return new DistributorJob();
-        }
-    }
-
-    /**
-     * Job to execute when distribution should be performed.
-     */
-    protected class DistributorJob implements Job
-    {
-        public void execute (JobExecutionContext context)
-            throws JobExecutionException
-        {
-            try {
-                run();
-            } catch (Exception e) {
-                log.error("Exception occurried while running the bling distributor.", e);
-                throw new JobExecutionException(e);
-            }
-        }
-    }
-
-    protected Scheduler _scheduler;
+    protected final ScheduledExecutorService _executor =
+        Executors.newSingleThreadScheduledExecutor();
 
     // dependencies
     @Inject protected MemberRepository _memberRepo;
@@ -277,9 +259,6 @@ public class BlingPoolDistributor
     @Inject protected MsoyGameRepository _mgameRepo;
     @Inject protected RuntimeConfig _runtime;
 
-    /** Schedule to execute this distributor.  Daily at 3:00a. */
-    protected static final String EXECUTE_SCHEDULE = "0 0 3 * * ?";
-
-    /** Default group for scheduled jobs and triggers. */
-    protected static final String GROUP = "group1";
+    /** The time of day at which we distribute bling. */
+    protected static final LocalTime EXECUTE_TIME = LocalTime.of(3, 0);
 }

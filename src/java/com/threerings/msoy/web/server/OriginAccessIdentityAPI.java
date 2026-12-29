@@ -7,10 +7,6 @@ import java.util.List;
 
 import javax.xml.stream.XMLStreamException;
 
-import org.apache.commons.httpclient.methods.DeleteMethod;
-import org.apache.commons.httpclient.methods.GetMethod;
-import org.apache.commons.httpclient.methods.PostMethod;
-import org.apache.commons.httpclient.methods.PutMethod;
 
 /**
  *
@@ -133,7 +129,7 @@ public class OriginAccessIdentityAPI extends CloudfrontConnection
        throws CloudfrontException
    {
        // GET /2010-08-01/origin-access-identity/cloudfront?Marker=value&MaxItems=value
-       GetMethod method = new GetMethod(API.ORIGIN_ACCESS_ID.build("cloudfront"));
+       Request method = new Request("GET", API.ORIGIN_ACCESS_ID.build("cloudfront"));
        String listElement = "CloudFrontOriginAccessIdentityList";
        return execute(method, new ElementListBuilder<OriginAccessIdentitySummary>(listElement) {
            @Override protected OriginAccessIdentitySummary createElement () {
@@ -146,7 +142,7 @@ public class OriginAccessIdentityAPI extends CloudfrontConnection
         throws CloudfrontException
     {
         // GET /2010-08-01/origin-access-identity/cloudfront/IdentityID
-        GetMethod method = new GetMethod(API.ORIGIN_ACCESS_ID.build("cloudfront", id));
+        Request method = new Request("GET", API.ORIGIN_ACCESS_ID.build("cloudfront", id));
         return execute(method, new OriginAccessIdentity());
     }
 
@@ -154,7 +150,7 @@ public class OriginAccessIdentityAPI extends CloudfrontConnection
         throws CloudfrontException
     {
         // GET /2010-08-01/origin-access-identity/cloudfront/IdentityID/config
-        GetMethod method = new GetMethod(
+        Request method = new Request("GET", 
             API.ORIGIN_ACCESS_ID.build("cloudfront", id, "config"));
         OriginAccessIdentityConfig config = execute(method, new OriginAccessIdentityConfig());
         return Tagged.tag(method, config);
@@ -174,7 +170,7 @@ public class OriginAccessIdentityAPI extends CloudfrontConnection
     {
         // POST /2010-08-01/origin-access-identity/cloudfront
         return execute(
-            new PostMethod(API.ORIGIN_ACCESS_ID.build("cloudfront")),
+            new Request("POST", API.ORIGIN_ACCESS_ID.build("cloudfront")),
             config, new OriginAccessIdentity());
     }
 
@@ -183,7 +179,7 @@ public class OriginAccessIdentityAPI extends CloudfrontConnection
     {
         // PUT /2010-08-01/origin-access-identity/cloudfront/IdentityID/config
         return execute(
-            new PutMethod(API.ORIGIN_ACCESS_ID.build("cloudfront", oaid, "config")),
+            new Request("PUT", API.ORIGIN_ACCESS_ID.build("cloudfront", oaid, "config")),
             config, new OriginAccessIdentity());
     }
 
@@ -191,8 +187,8 @@ public class OriginAccessIdentityAPI extends CloudfrontConnection
         throws CloudfrontException
     {
         // DELETE /2010-08-01/origin-access-identity/cloudfront/IdentityID
-        DeleteMethod method = new DeleteMethod(API.ORIGIN_ACCESS_ID.build("cloudfront", oaid));
-        method.addRequestHeader("If-Match", tag);
+        Request method = new Request("DELETE", API.ORIGIN_ACCESS_ID.build("cloudfront", oaid));
+        method.headers.put("If-Match", tag);
         execute(method, null);
     }
 }

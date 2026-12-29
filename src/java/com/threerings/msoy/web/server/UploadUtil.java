@@ -7,6 +7,7 @@ import java.awt.Graphics2D;
 import java.awt.Image;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
@@ -17,28 +18,23 @@ import java.security.DigestOutputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.Map;
 
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 import javax.imageio.stream.MemoryCacheImageOutputStream;
 
 import com.google.common.collect.ImmutableMap;
 
-import org.apache.commons.httpclient.HostConfiguration;
 import org.apache.commons.io.IOUtils;
-import org.apache.commons.io.output.ByteArrayOutputStream;
 
 import com.samskivert.util.StringUtil;
 
 import com.threerings.orth.data.MediaDesc;
 import com.threerings.orth.data.MediaDescSize;
 
-import com.threerings.s3.client.MediaType;
-import com.threerings.s3.client.S3Connection;
-import com.threerings.s3.client.S3Exception;
-import com.threerings.s3.client.S3FileObject;
-import com.threerings.s3.client.S3ServerException;
-import com.threerings.s3.client.acl.AccessControlList;
 
 import com.threerings.msoy.data.all.HashMediaDesc;
 import com.threerings.msoy.data.all.MediaDescUtil;
@@ -355,7 +351,9 @@ public class UploadUtil
 
         // save to our new file location
         File target = new File(location, name);
-        IOUtils.copy(input, new FileOutputStream(target));
+        try (FileOutputStream out = new FileOutputStream(target)) {
+            IOUtils.copy(input, out);
+        }
         return target;
     }
 
@@ -366,33 +364,18 @@ public class UploadUtil
         String subdirectory, Map<String, String> headers)
         throws IOException
     {
+        if (headers == null) {
+            headers = Collections.emptyMap();
+        }
         try {
-            HostConfiguration host = new HostConfiguration();
-            host.setHost(ServerConfig.mediaS3Host, ServerConfig.mediaS3Port, ServerConfig.mediaS3Secure?"https":"http");
-            S3Connection conn = new S3Connection(ServerConfig.mediaS3Id, ServerConfig.mediaS3Key, host);
-            S3FileObject uploadTarget = new S3FileObject(name, file, new MediaType(mimeType));
-
-            if (headers == null) {
-                headers = Collections.emptyMap();
-            }
-
-            conn.putObject(ServerConfig.mediaS3Bucket, uploadTarget,
-                AccessControlList.StandardPolicy.PUBLIC_READ, headers);
-
+            S3Client.create().putObject(
+                ServerConfig.mediaS3Bucket, name, file, mimeType, headers);
             log.info("Uploaded media to S3 [bucket=" + ServerConfig.mediaS3Bucket +
                      ", name=" + name + "].");
             return true;
 
-        } catch (S3ServerException e) {
-            // S3 Server-side Exception
-            log.warning("S3 upload failed [code=" + e.getClass().getName() +
-                        ", requestId=" + e.getRequestId() + ", hostId=" + e.getHostId() +
-                        ", message=" + e.getMessage() + "].");
-            return false;
-
-        } catch (S3Exception e) {
-            // S3 Client-side Exception
-            log.warning("S3 upload failed: " + e);
+        } catch (IOException ioe) {
+            log.warning("S3 upload failed", "name", name, ioe);
             return false;
         }
     }
@@ -499,10 +482,7 @@ public class UploadUtil
         // convert the uploaded file data into an image object
         final BufferedImage original;
         try {
-            original = ImageIO.read(uploadFile.getInputStream());
-            if (original == null) {
-                throw new Exception("Unknown format.");
-            }
+            original = readImage(uploadFile);
         } catch (Exception e) {
             throw (IOException)new IOException(e.getMessage()).initCause(e);
         }
@@ -514,6 +494,32 @@ public class UploadUtil
         }
 
         return publishOriginalSize(thumbSize, uploadFile, original);
+    }
+
+    /**
+     * Decodes an image, unless its dimensions are absurd. A tiny file can claim to contain a huge
+     * image, which would have us allocate memory until we fall over.
+     */
+    protected static BufferedImage readImage (UploadFile uploadFile)
+        throws Exception
+    {
+        try (ImageInputStream in = ImageIO.createImageInputStream(uploadFile.getInputStream())) {
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
+            if (!readers.hasNext()) {
+                throw new Exception("Unknown format.");
+            }
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(in, true, true);
+                long width = reader.getWidth(0), height = reader.getHeight(0);
+                if (width * height > MAX_IMAGE_PIXELS) {
+                    throw new Exception("Image too large: " + width + "x" + height);
+                }
+                return reader.read(0);
+            } finally {
+                reader.dispose();
+            }
+        }
     }
 
     /**
@@ -623,6 +629,9 @@ public class UploadUtil
 
     protected static final byte THUMBNAIL_MIME_TYPE = MediaMimeTypes.IMAGE_PNG;
     protected static final String THUMBNAIL_IMAGE_FORMAT = "PNG";
+
+    /** The largest image we'll decode, which is plenty for a photo from a good camera. */
+    protected static final long MAX_IMAGE_PIXELS = 40 * 1000 * 1000;
 
     // Effectively 'never' expire date.
     protected static final Map<String, String> EXPIRES_2038 =

@@ -3,9 +3,12 @@
 
 package com.threerings.msoy.web.server;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
 import java.text.DateFormat;
@@ -13,6 +16,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.TimeZone;
 
 import javax.crypto.Mac;
@@ -25,17 +29,10 @@ import javax.xml.stream.events.EndElement;
 
 import com.google.common.base.Joiner;
 import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
+import com.google.common.io.ByteStreams;
 
 import org.apache.commons.codec.binary.Base64;
-import org.apache.commons.httpclient.Header;
-import org.apache.commons.httpclient.HostConfiguration;
-import org.apache.commons.httpclient.HttpClient;
-import org.apache.commons.httpclient.HttpMethod;
-import org.apache.commons.httpclient.HttpStatus;
-import org.apache.commons.httpclient.methods.ByteArrayRequestEntity;
-import org.apache.commons.httpclient.methods.EntityEnclosingMethod;
-import org.apache.commons.httpclient.methods.GetMethod;
-import org.apache.commons.httpclient.protocol.Protocol;
 
 import com.samskivert.util.StringUtil;
 
@@ -51,14 +48,14 @@ public abstract class CloudfrontConnection
         public String eTag;
         public T result;
 
-        public static <T extends ComplexType<T>> Tagged<T> tag (GetMethod method, T result)
+        public static <T extends ComplexType<T>> Tagged<T> tag (Request method, T result)
             throws CloudfrontException
         {
-            Header header = method.getResponseHeader("ETag");
+            String header = method.responseETag;
             if (header == null) {
                 throw new CloudfrontException("No ETag header on response!");
             }
-            return new Tagged<T>(header.getValue(), result);
+            return new Tagged<T>(header, result);
         }
 
         public Tagged (String eTag, T result)
@@ -73,30 +70,43 @@ public abstract class CloudfrontConnection
         }
     }
 
-    protected CloudfrontConnection (String keyId, String secretKey)
+    /** An HTTP request to be sent to Cloudfront. */
+    protected static class Request
     {
-        this(keyId, secretKey, createDefaultHostConfig());
+        public final String method;
+        public final String path;
+        public final Map<String, String> headers = Maps.newHashMap();
+        public byte[] body;
+
+        /** The ETag header of the response, once we have one. */
+        public String responseETag;
+
+        public Request (String method, String path)
+        {
+            this.method = method;
+            this.path = path;
+        }
     }
 
-    protected CloudfrontConnection (
-        String keyId, String secretKey, HostConfiguration hostConfig)
+    protected CloudfrontConnection (String keyId, String secretKey)
     {
         _keyId = keyId;
         _secretKey = secretKey;
-        _httpClient = new HttpClient();
-        _httpClient.setHostConfiguration(hostConfig);
+        // we only expect simple documents without DTDs or references to other files
+        _xmlInputFactory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
+        _xmlInputFactory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
     }
 
     protected <R extends ComplexType<R>, W extends WriteableComplexType<W>> R execute (
-        EntityEnclosingMethod method, Tagged<W> taggedType, ReturnBodyParser<R> parser)
+        Request method, Tagged<W> taggedType, ReturnBodyParser<R> parser)
             throws CloudfrontException
     {
-        method.setRequestHeader("If-Match", taggedType.eTag);
+        method.headers.put("If-Match", taggedType.eTag);
         return execute(method, taggedType.result, parser);
     }
 
     protected <T> T execute (
-        EntityEnclosingMethod method, RequestBodyConstructor constructor,
+        Request method, RequestBodyConstructor constructor,
         ReturnBodyParser<T> parser)
             throws CloudfrontException
     {
@@ -112,12 +122,13 @@ public abstract class CloudfrontConnection
             throw new CloudfrontException("Error encoding XML: " + e.getMessage(), e);
         }
         byte[] bytes = baos.toByteArray();
-        method.setRequestEntity(new ByteArrayRequestEntity(bytes, "text/xml"));
+        method.headers.put("Content-Type", "text/xml");
+        method.body = bytes;
         // log.info("Sending request", "body", new String(bytes));
         return execute(method, parser);
     }
 
-    protected <T> T execute (HttpMethod method, ReturnBodyParser<T> parser)
+    protected <T> T execute (Request method, ReturnBodyParser<T> parser)
         throws CloudfrontException
     {
         try {
@@ -134,58 +145,54 @@ public abstract class CloudfrontConnection
 
         } catch (XMLStreamException e) {
             throw new CloudfrontException("Network error executing method", e);
-
-        } finally {
-            method.releaseConnection();
         }
     }
 
-    protected InputStream doExecute (HttpMethod method)
+    protected InputStream doExecute (Request method)
         throws CloudfrontException
     {
         signCloudfrontRequest(method);
 
-        // Execute the request
-        int statusCode;
         try {
-            // log.info ("Executing HTTP method", "uri", method.getURI());
-            statusCode = _httpClient.executeMethod(method);
+            HttpURLConnection conn = (HttpURLConnection)new URL(
+                "https", DEFAULT_HOST, method.path).openConnection();
+            conn.setConnectTimeout(TIMEOUT_MILLIS);
+            conn.setReadTimeout(TIMEOUT_MILLIS);
+            conn.setInstanceFollowRedirects(false);
+            conn.setRequestMethod(method.method);
+            for (Map.Entry<String, String> entry : method.headers.entrySet()) {
+                conn.setRequestProperty(entry.getKey(), entry.getValue());
+            }
+            try {
+                if (method.body != null) {
+                    conn.setDoOutput(true);
+                    conn.getOutputStream().write(method.body);
+                }
+                int code = conn.getResponseCode();
+                if (code / 100 != 2) {
+                    InputStream error = conn.getErrorStream();
+                    throw new CloudfrontException("Cloudfront error response: " + code + " " +
+                        ((error == null) ? "" : new String(ByteStreams.toByteArray(
+                            ByteStreams.limit(error, MAX_ERROR_SIZE))).trim()));
+                }
+                method.responseETag = conn.getHeaderField("ETag");
+                return new ByteArrayInputStream(ByteStreams.toByteArray(conn.getInputStream()));
+            } finally {
+                conn.disconnect();
+            }
 
         } catch (IOException ioe) {
             throw new CloudfrontException("Network error executing Cloudfront method: " +
                 ioe.getMessage(), ioe);
         }
-
-        InputStream stream;
-        try {
-            stream = method.getResponseBodyAsStream();
-
-            if (!(statusCode >= HttpStatus.SC_OK && statusCode < HttpStatus.SC_MULTIPLE_CHOICES)) {
-                // Request failed, throw exception.
-                byte[] errorDoc = new byte[MAX_ERROR_SIZE];
-
-                if (stream == null) {
-                    // We should always receive a response!
-                    throw new CloudfrontException("Cloudfront failed to return an error " +
-                        "response for HTTP status code: "+ statusCode);
-                }
-
-                stream.read(errorDoc, 0, errorDoc.length);
-                throw new CloudfrontException("Cloudfront error response: " + new String(errorDoc).trim());
-            }
-
-            return stream;
-        } catch (IOException ioe) {
-             throw new CloudfrontException("Network error receiving Cloudfront error response: " + ioe.getMessage(), ioe);
-         }
     }
 
     // http://docs.amazonwebservices.com/AmazonCloudFront/latest/DeveloperGuide/index.html?RESTAuthentication.html
-    protected void signCloudfrontRequest (HttpMethod method)
+    protected void signCloudfrontRequest (Request method)
     {
         // Set the required Date header (now)
         String date = RFC822_DATE_FORMAT.format(new Date());
-        method.setRequestHeader("Date", date);
+        method.headers.put("Date", date);
 
         // Sign and encode the Date header, which is all Cloudfront authorization requires
         SecretKeySpec signingKey = new SecretKeySpec(_secretKey.getBytes(), HMAC_SHA1_ALGORITHM);
@@ -210,14 +217,7 @@ public abstract class CloudfrontConnection
         String b64 = new String(Base64.encodeBase64(mac.doFinal(date.getBytes())));
 
         // Insert the header
-        method.setRequestHeader(AUTH_HEADER, "AWS " + _keyId + ":" + b64);
-    }
-
-    protected static HostConfiguration createDefaultHostConfig ()
-    {
-        HostConfiguration hostConfig = new HostConfiguration();
-        hostConfig.setHost(DEFAULT_HOST, HTTPS_PROTOCOL.getDefaultPort(), HTTPS_PROTOCOL);
-        return hostConfig;
+        method.headers.put(AUTH_HEADER, "AWS " + _keyId + ":" + b64);
     }
 
     protected static abstract class ContainerElement
@@ -358,11 +358,6 @@ public abstract class CloudfrontConnection
 
     protected XMLInputFactory _xmlInputFactory = XMLInputFactory.newInstance();
     protected XMLOutputFactory _xmlOutputFactory = XMLOutputFactory.newInstance();
-
-    protected HttpClient _httpClient;
-
-    /** HTTPS protocol instance. */
-    protected static final Protocol HTTPS_PROTOCOL = Protocol.getProtocol("https");
 
     /** Default Cloudfront host. */
     protected static final String DEFAULT_HOST = "cloudfront.amazonaws.com";

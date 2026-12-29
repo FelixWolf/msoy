@@ -7,6 +7,7 @@ import java.io.IOException;
 
 import javax.servlet.ServletException;
 import javax.servlet.ServletOutputStream;
+import javax.servlet.WriteListener;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpServletResponseWrapper;
@@ -62,6 +63,14 @@ public class MsoyThrottleServlet extends MsoyDefaultServlet
 
         public void write (int i) throws IOException {
             _out.write(i);
+        }
+
+        public boolean isReady () {
+            return _out.isReady();
+        }
+
+        public void setWriteListener (WriteListener listener) {
+            _out.setWriteListener(listener);
         }
 
         public void write (byte[] b, int off, int len) throws IOException {

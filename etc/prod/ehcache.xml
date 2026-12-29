@@ -193,10 +193,10 @@
       messages to the listener. This should be long enough for the slowest message.
       If not specified it defaults 120000ms.
     -->
-    <cacheManagerPeerListenerFactory
-         class="net.sf.ehcache.distribution.RMICacheManagerPeerListenerFactory"
-         properties="port=40001"
-         propertySeparator=","/>
+    <!-- SECURITY: do not add a cacheManagerPeerListenerFactory here. EHCache's RMI listener
+         deserializes whatever anyone who can reach its port sends it, which amounts to letting them
+         run code on this machine. We only need it to keep the caches of multiple nodes in sync; if
+         you do run more than one node, use a private network and firewall it off. -->
 
     <!--
     Cache configuration

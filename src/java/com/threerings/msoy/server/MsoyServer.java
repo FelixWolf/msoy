@@ -20,7 +20,7 @@ import com.whirled.game.server.GameCookieManager;
 import com.whirled.game.server.RepoCookieManager;
 import com.whirled.game.server.persist.GameCookieRepository;
 
-import org.apache.mina.common.IoAcceptor;
+import com.rabbitmq.client.ConnectionFactory;
 
 import com.samskivert.util.Interval;
 import com.samskivert.util.Invoker;
@@ -58,8 +58,6 @@ import com.threerings.whirled.util.SceneFactory;
 
 import com.threerings.messaging.DelayedMessageConnection;
 import com.threerings.messaging.MessageConnection;
-import com.threerings.messaging.amqp.AMQPMessageConfig;
-import com.threerings.messaging.amqp.AMQPMessageConnection;
 import com.threerings.pulse.server.DepotPulseRecorder;
 import com.threerings.pulse.server.JVMPulseRecorder;
 import com.threerings.pulse.server.PeerPulseRecorder;
@@ -170,7 +168,7 @@ public class MsoyServer extends MsoyBaseServer
         _lifecycle.addComponent(new Lifecycle.ShutdownComponent() {
             public void shutdown () {
                 if (_policyServer != null) {
-                    _policyServer.unbindAll();
+                    _policyServer.shutdown();
                 }
                 if (_wsProxy != null) {
                     try {
@@ -272,7 +270,7 @@ public class MsoyServer extends MsoyBaseServer
         _otherNodePorts.addAll(Ints.asList(ports));
 
         if (_policyServer != null) {
-            _policyServer.unbindAll();
+            _policyServer.shutdown();
         }
         try {
             _policyServer = MsoyPolicyServer.init(Ints.toArray(_otherNodePorts));
@@ -297,7 +295,7 @@ public class MsoyServer extends MsoyBaseServer
         _otherNodePorts.remove(ports);
 
         if (_policyServer != null) {
-            _policyServer.unbindAll();
+            _policyServer.shutdown();
         }
         try {
             _policyServer = MsoyPolicyServer.init(Ints.toArray(_otherNodePorts));
@@ -324,11 +322,12 @@ public class MsoyServer extends MsoyBaseServer
     protected static MessageConnection createAMQPConnection ()
     {
         DelayedMessageConnection delayedConn = new DelayedMessageConnection();
-        AMQPMessageConfig config = ServerConfig.getAMQPMessageConfig();
+        ConnectionFactory config = ServerConfig.getAMQPConnectionFactory();
         if (config == null) {
             log.info("No AMQP messaging server configured.");
         } else {
-            delayedConn.init(new AMQPMessageConnection(config));
+            delayedConn.init(new AMQPMessageConnection(
+                config, ServerConfig.getAMQPAddresses()));
         }
         return delayedConn;
     }
@@ -366,7 +365,7 @@ public class MsoyServer extends MsoyBaseServer
     }
 
     /** A policy server used on dev deployments. */
-    protected IoAcceptor _policyServer;
+    protected MsoyPolicyServer _policyServer;
 
     /** Proxies WebSocket connections through to our raw game ports, for clients (like Ruffle)
      * that can't open a raw TCP socket. */

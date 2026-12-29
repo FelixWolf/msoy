@@ -4,6 +4,7 @@
 package com.threerings.msoy.web.server;
 
 import java.io.IOException;
+import java.net.URLEncoder;
 
 import javax.servlet.ServletException;
 import javax.servlet.http.Cookie;
@@ -12,9 +13,10 @@ import javax.servlet.http.HttpServletResponse;
 
 import com.google.inject.Inject;
 
-import org.mortbay.jetty.EofException;
-import org.mortbay.jetty.servlet.DefaultServlet;
-import org.mortbay.resource.Resource;
+import org.eclipse.jetty.io.EofException;
+import org.eclipse.jetty.server.ResourceService;
+import org.eclipse.jetty.servlet.DefaultServlet;
+import org.eclipse.jetty.util.resource.Resource;
 
 import com.samskivert.util.StringUtil;
 
@@ -36,6 +38,24 @@ import static com.threerings.msoy.Log.log;
  */
 public class MsoyDefaultServlet extends DefaultServlet
 {
+    public MsoyDefaultServlet ()
+    {
+        super(new ResourceService() {
+            @Override protected void sendDirectory (
+                HttpServletRequest req, HttpServletResponse rsp, Resource resource, String path)
+                throws IOException {
+                if ("/clients/".equals(req.getPathInfo())) {
+                    // we allow directory listings for /clients/ so that Jamie's scripts that run
+                    // guest clients against production Whirled work
+                    super.sendDirectory(req, rsp, resource, path);
+                } else {
+                    // everyone else gets to talk to the hand
+                    rsp.sendError(HttpServletResponse.SC_FORBIDDEN);
+                }
+            }
+        });
+    }
+
     @Override
     protected void doGet (HttpServletRequest req, HttpServletResponse rsp)
         throws ServletException, IOException
@@ -51,6 +71,10 @@ public class MsoyDefaultServlet extends DefaultServlet
 
         // add the privacy header so we can set some cookies in an iframe
         MsoyHttpServer.addPrivacyHeader(rsp);
+
+        // don't let browsers second guess our mime types, as that would allow someone to upload (say)
+        // a web page that claims to be an image and have it run scripts as though we wrote it
+        rsp.setHeader("X-Content-Type-Options", "nosniff");
 
         // media and client assets are fetched cross-origin by Ruffle (via standard browser
         // fetch/XHR, which enforces CORS) even though native Flash Player's crossdomain.xml
@@ -71,22 +95,8 @@ public class MsoyDefaultServlet extends DefaultServlet
         }
     }
 
-    @Override
-    protected void sendDirectory (
-        HttpServletRequest req, HttpServletResponse rsp, Resource resource, boolean parent)
-        throws IOException
-    {
-        if ("/clients/".equals(req.getPathInfo())) {
-            // we allow directory listings for /clients/ so that Jamie's scripts that run guest
-            // clients against production Whirled work
-            super.sendDirectory(req, rsp, resource, parent);
-        } else {
-            // everyone else gets to talk to the hand
-            rsp.sendError(HttpServletResponse.SC_FORBIDDEN);
-        }
-    }
-
     protected void doPreMainPageGet (HttpServletRequest req, HttpServletResponse rsp)
+        throws IOException
     {
         // if this user appears to be brand new, create a visitor info for them
         if (VisitorCookie.shouldCreate(req)) {
@@ -119,7 +129,10 @@ public class MsoyDefaultServlet extends DefaultServlet
                 test.flatten(cookie);
             }
             if (cookie.length() > 0) {
-                rsp.addCookie(new Cookie(CookieNames.LANDING_TEST, cookie.toString()));
+                // test names can contain spaces and the like, which aren't legal in a cookie; the
+                // client unescape()s this when reading it
+                String value = URLEncoder.encode(cookie.toString(), "UTF-8").replace("+", "%20");
+                rsp.addCookie(new Cookie(CookieNames.LANDING_TEST, value));
                 log.info("Sending landing cookie", "value", cookie);
             }
         }

@@ -7,7 +7,6 @@ import java.io.File;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.io.Writer;
-import java.nio.channels.SocketChannel;
 import java.util.Enumeration;
 import java.util.Map;
 
@@ -22,18 +21,14 @@ import com.google.inject.Inject;
 import com.google.inject.Injector;
 import com.google.inject.Singleton;
 
-import org.mortbay.io.Connection;
-import org.mortbay.io.nio.SelectChannelEndPoint;
-import org.mortbay.jetty.Connector;
-import org.mortbay.jetty.HttpConnection;
-import org.mortbay.jetty.HttpException;
-import org.mortbay.jetty.NCSARequestLog;
-import org.mortbay.jetty.handler.ContextHandlerCollection;
-import org.mortbay.jetty.handler.ErrorHandler;
-import org.mortbay.jetty.handler.HandlerCollection;
-import org.mortbay.jetty.handler.RequestLogHandler;
-import org.mortbay.jetty.nio.SelectChannelConnector;
-import org.mortbay.jetty.servlet.Context;
+import org.eclipse.jetty.server.Connector;
+import org.eclipse.jetty.server.CustomRequestLog;
+import org.eclipse.jetty.server.HttpConfiguration;
+import org.eclipse.jetty.server.HttpConnectionFactory;
+import org.eclipse.jetty.server.RequestLogWriter;
+import org.eclipse.jetty.server.ServerConnector;
+import org.eclipse.jetty.server.handler.ErrorHandler;
+import org.eclipse.jetty.servlet.ServletContextHandler;
 
 import com.samskivert.io.StreamUtil;
 import com.samskivert.util.Lifecycle;
@@ -43,7 +38,6 @@ import com.samskivert.servlet.util.ParameterUtil;
 
 import com.threerings.admin.web.server.ConfigServlet;
 
-import com.threerings.pulse.jetty.server.JettyPulseHttpServer;
 import com.threerings.pulse.web.server.PulseServlet;
 import com.threerings.web.gwt.ServiceException;
 
@@ -112,7 +106,7 @@ import static com.threerings.msoy.Log.log;
  * Handles HTTP requests made of the Msoy server by the AJAX client and other entities.
  */
 @Singleton
-public class MsoyHttpServer extends JettyPulseHttpServer
+public class MsoyHttpServer extends PulseHttpServer
 {
     /**
      * Attaches the required privacy header for setting cookies inside an iframe contained in
@@ -128,7 +122,7 @@ public class MsoyHttpServer extends JettyPulseHttpServer
 
     @Inject public MsoyHttpServer (Injector injector, Lifecycle cycle)
     {
-        super(8000, 20000);
+        super(8000);
         // turn our servlet classes into instances with fully resolved dependencies
         for (Map.Entry<String, Class<? extends HttpServlet>> entry : SERVLETS.entrySet()) {
             _servlets.put(entry.getKey(), injector.getInstance(entry.getValue()));
@@ -151,18 +145,23 @@ public class MsoyHttpServer extends JettyPulseHttpServer
      */
     public void init (File logdir) throws IOException
     {
-        // use a custom connector that works around some jetty non-awesomeness
-        setConnectors(new Connector[] { new MsoyChannelConnector() });
+        // don't advertise which version of what we're running
+        HttpConfiguration config = new HttpConfiguration();
+        config.setSendServerVersion(false);
+        config.setSendXPoweredBy(false);
+        ServerConnector connector = new ServerConnector(this, new HttpConnectionFactory(config));
+        connector.setPort(ServerConfig.httpPort);
+        setConnectors(new Connector[] { connector });
 
         // add the PulseServlet, which can't be resolved earlier because it depends on
         // PulseModule to have been installed.
         _servlets.put("/pulse/*", _injector.getInstance(PulseServlet.class));
 
         // wire up our various servlets
-        ContextHandlerCollection contexts = new ContextHandlerCollection();
-        Context context = new Context(contexts, "/", Context.NO_SESSIONS);
+        ServletContextHandler context =
+            new ServletContextHandler(null, "/", ServletContextHandler.NO_SESSIONS);
         for (Map.Entry<String, HttpServlet> entry : _servlets.entrySet()) {
-            context.addServlet(new JettyPulseServletHolder(entry.getValue()), entry.getKey());
+            context.addServlet(new PulseServletHolder(entry.getValue()), entry.getKey());
         }
 
         // wire up serving of static content
@@ -170,7 +169,7 @@ public class MsoyHttpServer extends JettyPulseHttpServer
         context.setResourceBase(new File(ServerConfig.serverRoot, "pages").getPath());
 
         // deliver a static error page regardless of cause; errors are already logged
-        context.setErrorHandler(new ErrorHandler() {
+        ErrorHandler errors = new ErrorHandler() {
             protected void writeErrorPageHead (HttpServletRequest request, Writer writer, int code,
                                                String message) throws IOException {
                 writer.write(ERROR_HEAD);
@@ -179,20 +178,19 @@ public class MsoyHttpServer extends JettyPulseHttpServer
                                                String message, boolean stacks) throws IOException {
                 writer.write(ERROR_BODY);
             }
-        });
+        };
+        context.setErrorHandler(errors);
+        setErrorHandler(errors); // used for requests that are too mangled to have a context
 
-        HandlerCollection handlers = new HandlerCollection();
-        handlers.addHandler(contexts);
         // turn on logging only if requested, it starts a daemon
         if (ServerConfig.config.getValue("log_http_requests", false)) {
-            RequestLogHandler logger = new RequestLogHandler();
-            // set up logging
             String logname = (ServerConfig.nodeName != null) ?
                 "access_" + ServerConfig.nodeName + ".log.yyyy_mm_dd" : "access.log.yyyy_mm_dd";
-            logger.setRequestLog(new NCSARequestLog(new File(logdir, logname).getPath()));
-            handlers.addHandler(logger);
+            setRequestLog(new CustomRequestLog(
+                new RequestLogWriter(new File(logdir, logname).getPath()),
+                CustomRequestLog.EXTENDED_NCSA_FORMAT));
         }
-        setHandler(handlers);
+        setHandler(context);
     }
 
     /**
@@ -233,7 +231,6 @@ public class MsoyHttpServer extends JettyPulseHttpServer
         }
     }
 
-    @SuppressWarnings("unchecked")
     public static void dumpHeaders (HttpServletRequest req)
     {
         Enumeration<String> names = req.getHeaderNames();
@@ -252,35 +249,6 @@ public class MsoyHttpServer extends JettyPulseHttpServer
     }
 
     @Inject protected Injector _injector;
-
-    protected static class MsoyChannelConnector extends SelectChannelConnector
-    {
-        public MsoyChannelConnector () {
-            setPort(ServerConfig.httpPort);
-        }
-
-        @Override // from SelectChannelConnector
-        protected Connection newConnection (SocketChannel chan, SelectChannelEndPoint ep) {
-            return new HttpConnection(this, ep, getServer()) {
-                @Override public void handle () throws IOException {
-                    try {
-                        super.handle();
-                    } catch (NumberFormatException nfe) {
-                        // TODO: demote this to log.info in a week or two
-                        log.warning("Failing invalid HTTP request", "uri", _uri, "error", nfe);
-                        throw new HttpException(400); // bad request
-                    } catch (IOException ioe) {
-                        if (ioe.getClass() == IOException.class) { // fucking stupid fucking jetty
-                            log.warning("Failing invalid HTTP request", "uri", _uri, "error", ioe);
-                            throw new HttpException(400); // bad request
-                        } else {
-                            throw ioe;
-                        }
-                    }
-                }
-            };
-        }
-    }
 
     protected static class MsoyConfigServlet extends ConfigServlet
     {

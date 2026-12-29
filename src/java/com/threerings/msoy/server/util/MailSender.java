@@ -28,13 +28,11 @@ import com.google.inject.Singleton;
 
 import org.apache.commons.io.IOUtils;
 import org.apache.velocity.VelocityContext;
-import org.apache.velocity.app.VelocityEngine;
 
 import com.samskivert.net.MailUtil;
 import com.samskivert.util.Lifecycle;
 import com.samskivert.util.Tuple;
 
-import com.samskivert.velocity.VelocityUtil;
 
 import com.threerings.msoy.data.all.DeploymentConfig;
 import com.threerings.msoy.data.all.MemberMailUtil;
@@ -182,9 +180,8 @@ public class MailSender
 
                 // TODO: have a server language and select templates based on that
                 StringWriter swout = new StringWriter();
-                VelocityEngine ve = VelocityUtil.createEngine();
-                ve.mergeTemplate("rsrc/email/" + _template + ".tmpl", "UTF-8",
-                                 _params.getContext(), swout);
+                VelocityUtil.merge("rsrc/email/" + _template + ".tmpl", _params.getContext(),
+                                   swout);
 
                 String body = swout.toString();
                 int nidx = body.indexOf("\n"); // first line is the subject
@@ -200,7 +197,7 @@ public class MailSender
                     InputStream htmlIn =
                         MailSender.class.getClassLoader().getResourceAsStream(htmlPath);
                     if (htmlIn != null) {
-                        htmlData = IOUtils.toString(htmlIn);
+                        htmlData = IOUtils.toString(htmlIn, "UTF-8");
                     }
                 } catch (IOException ioe) {
                     log.warning("Failed to load HTML template [path=" + htmlPath +
@@ -211,7 +208,7 @@ public class MailSender
                     MimeMultipart htmlParts = new MimeMultipart("related");
 
                     swout = new StringWriter();
-                    ve.mergeTemplate(htmlPath, "UTF-8", _params.getContext(), swout);
+                    VelocityUtil.merge(htmlPath, _params.getContext(), swout);
                     MimeBodyPart htmlPart = new MimeBodyPart();
                     htmlPart.setText(swout.toString(), "UTF-8", "html");
                     htmlParts.addBodyPart(htmlPart);

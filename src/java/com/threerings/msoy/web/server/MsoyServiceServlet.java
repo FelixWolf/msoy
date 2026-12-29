@@ -170,7 +170,7 @@ public class MsoyServiceServlet extends RemoteServiceServlet
     {
         HttpServletRequest req = getThreadLocalRequest();
         String path = req.getServletPath();
-        if (e instanceof org.mortbay.jetty.EofException) {
+        if (e instanceof org.eclipse.jetty.io.EofException) {
             log.info("Servlet response stream unexpectedly closed", "servlet", path);
             return; // no need to write a 500 response, they closed us
         } else if (e instanceof IllegalStateException && "STREAM".equals(e.getMessage())) {

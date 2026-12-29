@@ -63,51 +63,7 @@
 
   <!-- declare the libraries needed by the MSOY runtime and for building -->
   <filelist dir="." id="runtime.libs">
-    <!-- The following are used for HTML sanitization -->
-<!-- TODO: move into lib?
-    <file name="${extlibs.dir}/antisamy/antisamy-bin.1.0.jar"/>
-    <file name="${extlibs.dir}/antisamy/batik-css.jar"/>
-    <file name="${extlibs.dir}/antisamy/batik-util.jar"/>
-    <file name="${extlibs.dir}/antisamy/dom4j.jar"/>
-    <file name="${extlibs.dir}/antisamy/nekohtml.jar"/>
-    <file name="${extlibs.dir}/antisamy/sac.jar"/>
-    <file name="${extlibs.dir}/xercesImpl.jar"/>
--->
-
-    <file name="lib/s3lib-r347.jar"/>
-    <file name="lib/json.jar"/>
     <file name="lib/jswiff-8.0-beta-2-threerings.jar"/>
-    <file name="lib/sdoc-0.5.0-beta-ooo.jar"/>
-    <file name="lib/substance-lite.jar"/>
-
-    <!-- The following are used for aperture -->
-    <file name="lib/aperture/aperture-2006.1-alpha-3.jar"/>
-    <file name="lib/aperture/aperture-test-2006.1-alpha-3.jar"/>
-    <file name="lib/aperture/applewrapper-0.1.jar"/>
-    <file name="lib/aperture/bcmail-jdk14-132.jar"/>
-    <file name="lib/aperture/bcprov-jdk14-132.jar"/>
-    <file name="lib/aperture/demork-2.0.jar"/>
-    <file name="lib/aperture/fontbox-0.1.0-dev.jar"/>
-    <file name="lib/aperture/htmlparser-1.6.jar"/>
-    <file name="lib/aperture/ical4j-cvs20061019.jar"/>
-    <file name="lib/aperture/jacob-1.10-pre4.jar"/>
-    <file name="lib/aperture/openrdf-model-2.0-alpha-3.jar"/>
-    <file name="lib/aperture/openrdf-util-2.0-alpha-3.jar"/>
-    <file name="lib/aperture/openrdf-util-crazy-debug.jar"/>
-    <file name="lib/aperture/openrdf-util-fixed-locking.jar"/>
-    <file name="lib/aperture/pdfbox-0.7.3.jar"/>
-    <file name="lib/aperture/poi-3.0-alpha2-20060616.jar"/>
-    <file name="lib/aperture/poi-contrib-3.0-alpha2-20060616.jar"/>
-    <file name="lib/aperture/poi-scratchpad-3.0-alpha2-20060616.jar"/>
-    <file name="lib/aperture/rio-2.0-alpha-3.jar"/>
-    <file name="lib/aperture/sesame-2.0-alpha-3.jar"/>
-    <file name="lib/aperture/winlaf-0.5.1.jar"/>
-
-    <!-- The following are used for webmail address book importing -->
-<!--
-    <file name="${extlibs.dir}/abimporter.jar"/>
-    <file name="${extlibs.dir}/ozcommons.jar"/>
--->
 
     <!-- The following are used by our Flash clients -->
     <file name="lib/tweener.swc"/>
@@ -167,17 +123,14 @@
   </target>
 
   <target name="-mavendeps-java">
-    <!-- these libraries we need for building and for the server runtime -->
-    <artifact:pom id="msoypom" file="pom.xml" />
-    <artifact:dependencies filesetId="runtime.fileset" pomRefId="msoypom">
-      <!-- maven-ant-tasks defaults to an old HTTP central URL; force HTTPS for modern metadata -->
-      <remoteRepository id="central" url="https://repo1.maven.org/maven2"/>
-      <remoteRepository id="apache.snapshots" url="https://repository.apache.org/snapshots"/>
-    </artifact:dependencies>
-    <copy todir="${deploy.dir}/lib">
-      <fileset refid="runtime.fileset"/>
-      <mapper type="flatten"/>
-    </copy>
+    <!-- these libraries we need for building and for the server runtime; they are resolved by
+         Maven proper as maven-ant-tasks can't read the POMs of up to date libraries -->
+    <exec executable="mvn" failonerror="true">
+      <arg line="--batch-mode --quiet -f pom.xml"/>
+      <arg value="org.apache.maven.plugins:maven-dependency-plugin:3.6.1:copy-dependencies"/>
+      <arg value="-DincludeScope=test"/>
+      <arg value="-DoutputDirectory=${basedir}/${deploy.dir}/lib"/>
+    </exec>
 
     <!-- these libraries we only need to build -->
     <artifact:dependencies filesetId="build.fileset">
@@ -263,6 +216,7 @@
   <path id="test.classpath">
     <path refid="classpath"/>
     <pathelement location="${tclasses.dir}"/>
+    <pathelement location="${basedir}/etc"/> <!-- for antisamy-config.xml -->
     <fileset dir="${deploy.dir}/build" includes="*.jar"/>
   </path>
 

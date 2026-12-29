@@ -11,8 +11,6 @@ import javax.xml.stream.XMLStreamException;
 
 import com.google.common.collect.Sets;
 
-import org.apache.commons.httpclient.methods.GetMethod;
-import org.apache.commons.httpclient.methods.PostMethod;
 
 /**
  *
@@ -138,7 +136,7 @@ public class InvalidationAPI extends CloudfrontConnection
         throws CloudfrontException
     {
         // GET /2010-08-01/distribution/DistID/invalidation?Marker=value&MaxItems=value
-        GetMethod method = new GetMethod(API.DISTRIBUTION.build(distribution, "invalidation"));
+        Request method = new Request("GET", API.DISTRIBUTION.build(distribution, "invalidation"));
         return execute(method, new ElementListBuilder<InvalidationSummary>("InvalidationList") {
             protected InvalidationSummary createElement () {
                 return new InvalidationSummary();
@@ -150,7 +148,7 @@ public class InvalidationAPI extends CloudfrontConnection
         throws CloudfrontException
     {
         // GET /2010-08-01/distribution/DistID/invalidation/invalidationID
-        GetMethod method = new GetMethod(
+        Request method = new Request("GET", 
             API.DISTRIBUTION.build(distribution, "invalidation", batch));
         return execute(method, new Invalidation());
     }
@@ -178,7 +176,7 @@ public class InvalidationAPI extends CloudfrontConnection
     {
         // POST /2010-08-01/distribution/DistID/invalidation
         return execute(
-            new PostMethod(API.DISTRIBUTION.build(distribution, "invalidation")),
+            new Request("POST", API.DISTRIBUTION.build(distribution, "invalidation")),
             batch, new Invalidation());
     }
 }
