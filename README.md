@@ -118,6 +118,12 @@ Assuming you have followed the previous instructions of setting up the config:
 
 You should be good to go from there. You can find the media, database, and other stuff can be found in `./docker/data/`.
 
+The server listens on ports 47623-47626, which Linux may also give to outgoing connections of other programs. If that happens the server can't start. To prevent it, run this once on the machine that runs docker:
+```sh
+echo 'net.ipv4.ip_local_reserved_ports = 47623-47626' | sudo tee /etc/sysctl.d/90-msoy.conf
+sudo sysctl --system
+```
+
 ## License
 
 The Whirled code is released under the BSD License. See the [LICENSE] file for details.

@@ -52,6 +52,10 @@ services:
       - "47625:47625"
       # ws_proxy_port, used by Ruffle; nginx has to pass on /ws/ to this
       - "127.0.0.1:47626:47626"
+    # keep outgoing connections from being given the ports we listen on, which are in the range that
+    # Linux picks from; the host needs the same setting, see README.md
+    sysctls:
+      net.ipv4.ip_local_reserved_ports: "47623-47626"
     volumes:
       - ./data/msoy-media:/export/msoy/pages/media/
       - ./data/msoy-log:/export/msoy/log/
