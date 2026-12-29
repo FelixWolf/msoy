@@ -1,3 +1,6 @@
 [submodule "projects/thane"]
 	path = projects/thane
 	url = git@github.com:FelixWolf/thane.git
+[submodule "projects/narya"]
+	path = projects/narya
+	url = https://github.com/threerings/narya.git

@@ -50,6 +50,15 @@ Main targets:
 Default target: compile
 ```
 
+If you change an invocation service, distributed object or streamable class, regenerate the code
+that's derived from it with `ant genservice`, `ant genreceiver`, `ant gendobj` or
+`ant genstreamable`. The tools for that are built from the Narya submodule, which you have to fetch
+once:
+
+```
+git submodule update --init projects/narya
+```
+
 ## Running a test instance
 
 It is possible to run a test instance of the Whirled server on a developer machine. A variety of

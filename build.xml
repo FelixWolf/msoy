@@ -339,16 +339,32 @@
     <copy file="${basedir}/etc/antisamy-config.xml" todir="${deploy.dir}"/>
   </target>
 
-  <!-- defines our various presents ant tasks -->
-  <target name="toolprep" depends="prepare">
-    <artifact:dependencies pathId="tools.classpath">
-      <dependency groupId="com.threerings" artifactId="narya-tools" version="1.9"/>
+  <!-- builds and defines our various presents ant tasks; narya-tools isn't in any Maven repository,
+       so we compile it from the Git submodule, which should match the version of Narya in pom.xml -->
+  <target name="toolprep" depends="prepare,mavendeps">
+    <available property="have.narya" file="projects/narya/tools/src/main/java"/>
+    <fail unless="have.narya"
+          message="Please run 'git submodule update --init projects/narya' first."/>
+    <artifact:dependencies pathId="javassist.classpath">
+      <dependency groupId="org.javassist" artifactId="javassist" version="3.18.2-GA"/>
     </artifact:dependencies>
+    <path id="tools.classpath">
+      <pathelement location="${deploy.dir}/narya-tools"/>
+      <pathelement location="projects/narya/tools/src/main/resources"/>
+      <path refid="javassist.classpath"/>
+      <fileset dir="${deploy.dir}/lib" includes="*.jar"/>
+    </path>
+    <!-- these run as part of Ant, so they need to be compiled for Java 8 -->
+    <mkdir dir="${deploy.dir}/narya-tools"/>
+    <javac srcdir="projects/narya/tools/src/main/java" destdir="${deploy.dir}/narya-tools"
+           includeAntRuntime="true" debug="on" source="1.8" target="1.8" encoding="UTF-8">
+      <classpath refid="tools.classpath"/>
+    </javac>
     <taskdef resource="com/threerings/presents/tools.properties"
              classpathref="tools.classpath"/>
   </target>
 
-  <target name="flexserver" depends="toolprep">
+  <target name="flexserver" depends="prepare">
     <java classname="com.martiansoftware.nailgun.NGServer" maxmemory="256m" fork="true">
       <classpath>
         <pathelement location="${flexsdk.dir}/lib/mxmlc.jar"/>
