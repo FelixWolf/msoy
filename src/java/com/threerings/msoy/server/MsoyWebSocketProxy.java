@@ -33,6 +33,8 @@ public class MsoyWebSocketProxy extends WebSocketServer
     public MsoyWebSocketProxy (InetSocketAddress address)
     {
         super(address);
+        // otherwise we can't listen again for a while if we're restarted while people are connected
+        setReuseAddr(true);
     }
 
     @Override
