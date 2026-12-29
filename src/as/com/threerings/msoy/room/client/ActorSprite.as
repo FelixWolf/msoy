@@ -187,9 +187,18 @@ public class ActorSprite extends OccupantSprite
     protected function checkMatureAndBlock (ident:ItemIdent) :void
     {
         if (ident == null) return;
+        if (!SpriteInfoPanel.isRealIdent(ident)) {
+            // default avatars aren't items, so there's nothing to look up; just make sure that we
+            // don't keep a block that was set for the avatar this actor wore before
+            var container:MsoyMediaContainer = (_sprite as MsoyMediaContainer);
+            if (container != null) container.setBlocked(null);
+            return;
+        }
         var key:String = ident.type + ":" + ident.itemId;
         var applyBlock:Function = function (isMature:Boolean) :void {
             try {
+                // the actor may have changed avatars while we waited for the answer
+                if (!ident.equals(getItemIdent())) return;
                 var wantShow:Boolean = Prefs.getShowMature();
                 var msc:MsoyMediaContainer = (_sprite as MsoyMediaContainer);
                 if (msc == null) return;

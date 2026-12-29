@@ -101,8 +101,13 @@ public class ItemManager
      */
     public void getItem (final ItemIdent ident, ResultListener<Item> lner)
     {
-        final ItemRepository<ItemRecord> repo = getRepository(ident, lner);
-        if (repo == null) {
+        final ItemRepository<ItemRecord> repo;
+        try {
+            repo = _itemLogic.getRepositoryFor(ident.type);
+        } catch (MissingRepositoryException mre) {
+            // the ident usually comes from a client and may not refer to an item at all (default
+            // avatars have OCCUPANT idents, for example), so don't treat this as a server error
+            lner.requestFailed(new InvocationException(ItemCodes.E_NO_SUCH_ITEM));
             return;
         }
         _invoker.postUnit(new RepositoryListenerUnit<Item>("getItem", lner) {
