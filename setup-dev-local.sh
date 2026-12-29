@@ -15,6 +15,15 @@ if [ ! -x "$JDK_DIR/bin/java" ]; then
     curl -fL "$JDK_URL" | tar xz -C "$JDK_DIR" --strip-components=1
 fi
 
+# The server itself is compiled with and runs on JDK 17; GWT and Flex need JDK 8.
+JDK17_DIR="$REPO_ROOT/.toolchain/jdk17"
+JDK17_URL="https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_linux_hotspot_17.0.21.1_2.tar.gz"
+if [ ! -x "$JDK17_DIR/bin/java" ]; then
+    echo "Fetching local JDK 17 (Temurin 17.0.21.1+2)..."
+    mkdir -p "$JDK17_DIR"
+    curl -fL "$JDK17_URL" | tar xz -C "$JDK17_DIR" --strip-components=1
+fi
+
 export JAVA_HOME="$JDK_DIR"
 export PATH="$JAVA_HOME/bin:$PATH"
 
@@ -52,4 +61,4 @@ if [ ! -f "$REPO_ROOT/lib/gwt-asyncgen.jar" ]; then
     curl -fL -o "$REPO_ROOT/lib/gwt-asyncgen.jar" https://repo1.maven.org/maven2/com/samskivert/gwt-asyncgen/1.0/gwt-asyncgen-1.0.jar
 fi
 
-echo "Toolchain ready: JAVA_HOME=$JDK_DIR"
+echo "Toolchain ready: JDK 8 in $JDK_DIR, JDK 17 in $JDK17_DIR"

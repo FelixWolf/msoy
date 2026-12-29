@@ -23,15 +23,16 @@ import com.google.inject.Inject;
 import com.google.inject.Injector;
 import com.google.inject.Singleton;
 
+import org.eclipse.jetty.ee8.nested.ErrorHandler;
+import org.eclipse.jetty.ee8.servlet.FilterHolder;
+import org.eclipse.jetty.ee8.servlet.ServletContextHandler;
 import org.eclipse.jetty.server.Connector;
 import org.eclipse.jetty.server.CustomRequestLog;
 import org.eclipse.jetty.server.HttpConfiguration;
 import org.eclipse.jetty.server.HttpConnectionFactory;
+import org.eclipse.jetty.server.Request;
 import org.eclipse.jetty.server.RequestLogWriter;
 import org.eclipse.jetty.server.ServerConnector;
-import org.eclipse.jetty.server.handler.ErrorHandler;
-import org.eclipse.jetty.servlet.FilterHolder;
-import org.eclipse.jetty.servlet.ServletContextHandler;
 
 import com.samskivert.io.StreamUtil;
 import com.samskivert.util.Lifecycle;
@@ -176,7 +177,7 @@ public class MsoyHttpServer extends PulseHttpServer
 
         // wire up serving of static content
         context.setWelcomeFiles(new String[] { "index.html" });
-        context.setResourceBase(new File(ServerConfig.serverRoot, "pages").getPath());
+        context.setBaseResourceAsString(new File(ServerConfig.serverRoot, "pages").getPath());
 
         // deliver a static error page regardless of cause; errors are already logged
         ErrorHandler errors = new ErrorHandler() {
@@ -190,7 +191,19 @@ public class MsoyHttpServer extends PulseHttpServer
             }
         };
         context.setErrorHandler(errors);
-        setErrorHandler(errors); // used for requests that are too mangled to have a context
+
+        // the same for requests that are too mangled to have a context
+        setErrorHandler(new org.eclipse.jetty.server.handler.ErrorHandler() {
+            @Override protected void writeErrorHtmlHead (Request request, Writer writer, int code,
+                                                         String message) throws IOException {
+                writer.write(ERROR_HEAD);
+            }
+            @Override protected void writeErrorHtmlBody (Request request, Writer writer, int code,
+                                                         String message, Throwable cause)
+                throws IOException {
+                writer.write(ERROR_BODY);
+            }
+        });
 
         // turn on logging only if requested, it starts a daemon
         if (ServerConfig.config.getValue("log_http_requests", false)) {

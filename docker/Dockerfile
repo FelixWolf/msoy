@@ -1,4 +1,4 @@
-FROM eclipse-temurin:8-jre-jammy
+FROM eclipse-temurin:17-jre-jammy
 
 # Our scripts look for java in the default PATH, as they use su which resets it
 RUN ln -s "$JAVA_HOME/bin/java" /usr/local/bin/java

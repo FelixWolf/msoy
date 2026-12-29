@@ -83,5 +83,8 @@ for JAR in $MSOY_HOME/dist/lib/*.jar $MSOY_HOME/dist/msoy-*.jar; do
 done
 export CLASSPATH
 
+# Guice 2 generates classes in a way that Java no longer allows by default
+JAVA_ARGS="--add-opens=java.base/java.lang=ALL-UNNAMED $JAVA_ARGS"
+
 # do the deed
 exec "$JAVA_VM" $JAVA_ARGS $ARGS

@@ -13,9 +13,9 @@ import javax.servlet.http.HttpServletResponse;
 
 import com.google.inject.Inject;
 
+import org.eclipse.jetty.ee8.nested.ResourceService;
+import org.eclipse.jetty.ee8.servlet.DefaultServlet;
 import org.eclipse.jetty.io.EofException;
-import org.eclipse.jetty.server.ResourceService;
-import org.eclipse.jetty.servlet.DefaultServlet;
 import org.eclipse.jetty.util.resource.Resource;
 
 import com.samskivert.util.StringUtil;

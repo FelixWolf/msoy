@@ -70,6 +70,14 @@
     <file name="lib/KongregateAPI.swc"/>
   </filelist>
 
+  <!-- The server needs Java 17, while GWT 2.6 and Flex 3 don't work with anything newer than Java 8.
+       So Ant itself uses the latter, and we tell javac and the unit tests to use the former. Class
+       files have to remain readable by Java 8 as some of our Ant tasks load them. -->
+  <property name="java17.home" location=".toolchain/jdk17"/>
+  <presetdef name="javac17">
+    <javac fork="true" executable="${java17.home}/bin/javac"/>
+  </presetdef>
+
   <!-- compiles the helper that tells us what is out of date and runs the GWT compiler -->
   <target name="buildtool">
     <mkdir dir="${deploy.dir}/buildtool"/>
@@ -725,11 +733,11 @@
     <taskdef name="grecord" classname="com.samskivert.depot.tools.GenRecordTask"
              classpathref="classpath"/>
     <!-- make sure the record class files are all compiled -->
-    <javac srcdir="${src.dir}" destdir="${classes.dir}" includeAntRuntime="false"
+    <javac17 srcdir="${src.dir}" destdir="${classes.dir}" includeAntRuntime="false"
            debug="on" optimize="${build.optimize}" deprecation="on" source="1.8" target="1.8">
       <classpath refid="classpath"/>
       <include name="**/*Record.java"/>
-    </javac>
+    </javac17>
     <!-- now update the source files -->
     <grecord classpathref="classpath">
       <fileset dir="${src.dir}" includes="**/*Record.java"/>
@@ -739,11 +747,11 @@
   <!-- generates additional methods for distributed object classes -->
   <target name="gendobj" depends="toolprep">
     <!-- make sure the dobject class files are all compiled -->
-    <javac srcdir="${src.dir}" destdir="${classes.dir}" includeAntRuntime="false"
+    <javac17 srcdir="${src.dir}" destdir="${classes.dir}" includeAntRuntime="false"
            debug="on" optimize="${build.optimize}" deprecation="on" source="1.8" target="1.8">
       <classpath refid="classpath"/>
       <include name="**/*Object.java"/>
-    </javac>
+    </javac17>
     <!-- now generate the associated files -->
     <gendobj classpathref="classpath">
       <fileset dir="${src.dir}" includes="**/*Object.java"/>
@@ -756,11 +764,11 @@
 
   <target name="genstreamable" depends="toolprep">
     <!-- make sure the streamable class files are all compiled -->
-    <javac srcdir="${src.dir}" destdir="${classes.dir}" includeAntRuntime="false"
+    <javac17 srcdir="${src.dir}" destdir="${classes.dir}" includeAntRuntime="false"
            debug="on" optimize="${build.optimize}" deprecation="on" source="1.8" target="1.8">
       <classpath refid="classpath"/>
       <include name="**/data/*.java"/>
-    </javac>
+    </javac17>
     <genascriptstreamable classpathref="classpath" header="lib/SOURCE_HEADER"
       asroot="${asrc.dir}">
       <fileset dir="${src.dir}" includes="**/data/*.java" excludes="**/*Object.java"/>
@@ -771,12 +779,12 @@
   <!-- generates marshaller and dispatcher classes for all invocation service declarations -->
   <target name="genservice" depends="toolprep">
     <!-- make sure the service class files are all compiled -->
-    <javac srcdir="${src.dir}" destdir="${classes.dir}" includeAntRuntime="false"
+    <javac17 srcdir="${src.dir}" destdir="${classes.dir}" includeAntRuntime="false"
            debug="on" optimize="${build.optimize}" deprecation="on" source="1.8" target="1.8">
       <classpath refid="classpath"/>
       <include name="**/client/*Service.java"/>
       <exclude name="**/web/**"/>
-    </javac>
+    </javac17>
     <!-- now generate the associated files -->
     <genservice header="lib/SOURCE_HEADER" asroot="${asrc.dir}" classpathref="classpath">
       <fileset dir="${src.dir}">
@@ -803,11 +811,11 @@
   <!-- generates sender and decoder classes for all invocation receiver declarations -->
   <target name="genreceiver" depends="toolprep">
     <!-- make sure the receiver class files are all compiled -->
-    <javac srcdir="${src.dir}" destdir="${classes.dir}" includeAntRuntime="false"
+    <javac17 srcdir="${src.dir}" destdir="${classes.dir}" includeAntRuntime="false"
            debug="on" optimize="${build.optimize}" deprecation="on" source="1.8" target="1.8">
       <classpath refid="classpath"/>
       <include name="**/*Receiver.java"/>
-    </javac>
+    </javac17>
     <!-- now generate the associated files -->
     <genreceiver header="lib/SOURCE_HEADER" classpathref="classpath">
       <fileset dir="${src.dir}">
@@ -830,11 +838,11 @@
   <!-- generates our FooServiceAsync interfaces for GWT -->
   <target name="genasync" description="Regenerates GWT Async interfaces.">
     <!-- make sure the record class files are all compiled -->
-    <javac srcdir="${src.dir}" destdir="${classes.dir}" includeAntRuntime="false"
+    <javac17 srcdir="${src.dir}" destdir="${classes.dir}" includeAntRuntime="false"
            debug="on" optimize="${build.optimize}" deprecation="on" source="1.8" target="1.8">
       <classpath refid="classpath"/>
       <include name="**/gwt/*Service.java"/>
-    </javac>
+    </javac17>
     <!-- now actually generate the async interfaces -->
     <taskdef name="genasync" classname="com.samskivert.asyncgen.AsyncGenTask"
              classpath="lib/gwt-asyncgen.jar"/>
@@ -849,7 +857,9 @@
     <taskdef name="unit" classpath="${deploy.dir}/build/junit4.jar"
       classname="org.apache.tools.ant.taskdefs.optional.junit.JUnitTask"/>
 
-    <unit printsummary="no" haltonfailure="yes" fork="yes" dir="${basedir}">
+    <unit printsummary="no" haltonfailure="yes" fork="yes" dir="${basedir}"
+          jvm="${java17.home}/bin/java">
+      <jvmarg value="--add-opens=java.base/java.lang=ALL-UNNAMED"/>
       <classpath refid="test.classpath"/>
       <formatter type="brief" usefile="false" unless="use.xml.output"/>
       <formatter type="xml" usefile="true" if="use.xml.output"/>
@@ -881,24 +891,24 @@
   <!-- builds the java class files only, without preparing the build directories etc. -->
   <target name="qcompile">
     <echo>Compiling main classes...</echo>
-    <javac srcdir="${src.dir}" destdir="${classes.dir}" includeAntRuntime="false"
+    <javac17 srcdir="${src.dir}" destdir="${classes.dir}" includeAntRuntime="false"
            debug="on" optimize="off" deprecation="on" source="1.8" target="1.8">
       <classpath refid="classpath"/>
       <compilerarg value="-Xlint"/>
       <compilerarg value="-Xlint:-serial"/>
       <compilerarg value="-Xlint:-path"/>
       <exclude name="**/tests/**"/>
-    </javac>
+    </javac17>
 
     <echo>Compiling test classes...</echo>
-    <javac srcdir="${src.dir}" destdir="${tclasses.dir}" includeAntRuntime="false"
+    <javac17 srcdir="${src.dir}" destdir="${tclasses.dir}" includeAntRuntime="false"
            debug="on" optimize="off" deprecation="on" source="1.8" target="1.8">
       <classpath refid="test.classpath"/>
       <compilerarg value="-Xlint"/>
       <compilerarg value="-Xlint:-serial"/>
       <compilerarg value="-Xlint:-path"/>
       <include name="**/tests/**"/>
-    </javac>
+    </javac17>
   </target>
 
   <!-- builds the ActionScript documention -->

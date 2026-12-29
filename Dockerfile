@@ -4,6 +4,10 @@
 # Base build image
 FROM eclipse-temurin:8-jdk-jammy AS builder
 
+# The server itself is compiled with Java 17; GWT and Flex need Java 8
+COPY --from=eclipse-temurin:17-jdk-jammy /opt/java/openjdk /opt/java17
+ENV ANT_ARGS="-Djava17.home=/opt/java17"
+
 # Install dependencies
 RUN apt-get update && \
     apt-get install -y patch maven ant postgresql-client wget unzip curl git && \
