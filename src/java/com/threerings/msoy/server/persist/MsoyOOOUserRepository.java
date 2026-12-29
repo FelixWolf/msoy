@@ -8,6 +8,11 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
@@ -18,9 +23,14 @@ import com.google.inject.Singleton;
 import com.samskivert.util.StringUtil;
 import com.samskivert.util.Tuple;
 
+import com.samskivert.servlet.user.UserExistsException;
+import com.samskivert.servlet.user.Username;
+
 import com.samskivert.depot.Ops;
 import com.samskivert.depot.PersistenceContext;
 import com.samskivert.depot.clause.Join;
+import com.samskivert.depot.clause.Limit;
+import com.samskivert.depot.clause.OrderBy;
 import com.samskivert.depot.clause.Where;
 import com.samskivert.depot.expression.SQLExpression;
 
@@ -33,6 +43,9 @@ import com.threerings.user.depot.OOOUserRecord;
 import com.threerings.user.depot.UserIdentRecord;
 
 import com.threerings.msoy.data.all.MemberMailUtil;
+import com.threerings.msoy.server.util.PasswordHasher;
+
+import static com.threerings.msoy.Log.log;
 
 /**
  * Whirled-specific table-compatible simulation of the parts of the user repository that we want.
@@ -55,6 +68,19 @@ public class MsoyOOOUserRepository extends DepotUserRepository
     @Inject public MsoyOOOUserRepository (PersistenceContext ctx)
     {
         super(ctx);
+    }
+
+    @Override // from DepotUserRepository
+    public int createUser (Username username, String password, String email, int siteId)
+        throws UserExistsException
+    {
+        return super.createUser(username, toStored(password), email, siteId);
+    }
+
+    @Override // from DepotUserRepository
+    public void changePassword (int userId, String password)
+    {
+        super.changePassword(userId, toStored(password));
     }
 
     /**
@@ -164,4 +190,75 @@ public class MsoyOOOUserRepository extends DepotUserRepository
         }
         return usernames.toArray(new String[usernames.size()]);
     }
+
+    @Override // from DepotRepository
+    protected void init ()
+    {
+        super.init();
+        hashPasswords();
+    }
+
+    /**
+     * We used to store passwords just like we got them from the client. Hashes any that are still
+     * like that. This can safely be interrupted, or take place on several servers at once.
+     */
+    protected void hashPasswords ()
+    {
+        SQLExpression<Boolean> unhashed = Ops.and(
+            OOOUserRecord.PASSWORD.notEq(""),
+            OOOUserRecord.PASSWORD.notLike(PasswordHasher.PREFIX + "%"));
+        ExecutorService executor = Executors.newFixedThreadPool(PasswordHasher.MAX_CONCURRENT);
+        try {
+            int count = 0, lastId = 0;
+            while (true) {
+                List<OOOUserRecord> records = findAll(
+                    OOOUserRecord.class, CacheStrategy.NONE,
+                    new Where(Ops.and(OOOUserRecord.USER_ID.greaterThan(lastId), unhashed)),
+                    OrderBy.ascending(OOOUserRecord.USER_ID), new Limit(0, HASH_BATCH_SIZE));
+                if (records.isEmpty()) {
+                    break;
+                }
+
+                List<Future<String>> hashes = Lists.newArrayList();
+                for (final OOOUserRecord record : records) {
+                    hashes.add(executor.submit(new Callable<String>() {
+                        public String call () {
+                            return PasswordHasher.hash(record.password);
+                        }
+                    }));
+                }
+                for (int ii = 0; ii < records.size(); ii++) {
+                    OOOUserRecord record = records.get(ii);
+                    // leave it alone if it was changed in the meantime
+                    count += updatePartial(
+                        OOOUserRecord.class,
+                        new Where(Ops.and(OOOUserRecord.USER_ID.eq(record.userId),
+                                          OOOUserRecord.PASSWORD.eq(record.password))),
+                        OOOUserRecord.getKey(record.userId),
+                        OOOUserRecord.PASSWORD, hashes.get(ii).get());
+                    lastId = record.userId;
+                }
+                log.info("Hashing stored passwords", "done", count);
+            }
+
+        } catch (InterruptedException ie) {
+            throw new RuntimeException(ie);
+        } catch (ExecutionException ee) {
+            throw new RuntimeException(ee);
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    /**
+     * Converts a password into what we store in the database. Accounts without a password have a
+     * blank one, hashing that would only make it look like they do.
+     */
+    protected static String toStored (String password)
+    {
+        return password.isEmpty() ? "" : PasswordHasher.hash(password);
+    }
+
+    /** The number of passwords we hash before we report on our progress. */
+    protected static final int HASH_BATCH_SIZE = 200;
 }

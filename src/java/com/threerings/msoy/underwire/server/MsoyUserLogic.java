@@ -140,7 +140,7 @@ public class MsoyUserLogic extends SupportUserLogic
                 _accountLogic.updateAccountName(mrec, email);
                 mrec.accountName = email;
             }
-            if (password != null && !password.equals(user.password)) {
+            if (password != null) {
                 _accountLogic.updatePassword(mrec, password);
             }
         } catch (ServiceException se) {

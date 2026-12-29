@@ -3,7 +3,12 @@
 
 package com.threerings.msoy.server.util;
 
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
 import com.samskivert.util.StringUtil;
 
@@ -33,6 +38,21 @@ public class SecureTokens
             buf.append(characters.charAt(_random.nextInt(characters.length())));
         }
         return buf.toString();
+    }
+
+    /**
+     * Returns a code (64 hexadecimal digits) for the supplied data that can only be calculated by
+     * those who know the secret.
+     */
+    public static String sign (String secret, String data)
+    {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            return StringUtil.hexlate(mac.doFinal(data.getBytes(StandardCharsets.UTF_8)));
+        } catch (GeneralSecurityException gse) {
+            throw new RuntimeException(gse); // every JVM is required to support it
+        }
     }
 
     protected static final SecureRandom _random = new SecureRandom();

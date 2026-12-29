@@ -20,7 +20,10 @@ import com.threerings.user.OOOUser;
 import com.threerings.web.gwt.ServiceException;
 
 import com.threerings.msoy.data.MsoyAuthCodes;
+import com.threerings.msoy.data.all.MemberMailUtil;
 import com.threerings.msoy.server.persist.MsoyOOOUserRepository;
+import com.threerings.msoy.server.util.PasswordHasher;
+import com.threerings.msoy.server.util.SecureTokens;
 import com.threerings.msoy.underwire.server.SupportLogic;
 
 import static com.threerings.msoy.Log.log;
@@ -128,12 +131,21 @@ public class OOOAuthenticationDomain
     public Account authenticateAccount (String accountName, String password)
         throws ServiceException
     {
-        OOOUser user = requireUser(accountName, true);
+        OOOUser user;
+        try {
+            user = requireUser(accountName, true);
+        } catch (ServiceException se) {
+            if (PASSWORD_BYPASS != password) {
+                // take as long as we would have if the account did exist
+                checkPassword("", DUMMY_HASH, password);
+            }
+            throw se;
+        }
 
         // now check their password
         // Note that PASSWORD_BYPASS is compared with object equality, to prevent someone
         // from hacking their credentials and passing the contents of the constant.
-        if (PASSWORD_BYPASS != password && !user.password.equals(password)) {
+        if (PASSWORD_BYPASS != password && !checkPassword(user.email, user.password, password)) {
             throw new ServiceException(MsoyAuthCodes.INVALID_LOGON);
         }
 
@@ -209,7 +221,10 @@ public class OOOAuthenticationDomain
         throws ServiceException
     {
         OOOUser user = _authrep.loadUserByEmail(accountName, false);
-        return (user == null) ? null : StringUtil.md5hex(user.username + user.password);
+        // this needs to include a secret that's not in the database, otherwise getting hold of a copy
+        // of the database would be enough to reset everyone's password
+        return (user == null) ? null : SecureTokens.sign(
+            ServerConfig.sharedSecret, "reset:" + user.username + ":" + user.password);
     }
 
     // from interface AuthenticationDomain
@@ -240,6 +255,25 @@ public class OOOAuthenticationDomain
         return user;
     }
 
+    /**
+     * Checks a password against the one stored in the database.
+     */
+    protected static boolean checkPassword (String email, String stored, String password)
+        throws ServiceException
+    {
+        if (StringUtil.isBlank(stored)) {
+            // permaguests have no password, their unguessable email address is all they need;
+            // others without one (e.g. those that use Facebook) have to log in some other way
+            return MemberMailUtil.isPermaguest(email) && "".equals(password);
+        }
+        try {
+            return PasswordHasher.matches(stored, password);
+        } catch (PasswordHasher.OverloadedException oe) {
+            log.warning("Too many people logging in, turning one away");
+            throw new ServiceException(MsoyAuthCodes.SERVER_UNAVAILABLE);
+        }
+    }
+
     protected static class OOOAccount extends Account
     {
         public OOOUser user;
@@ -257,6 +291,9 @@ public class OOOAuthenticationDomain
             }
         }
     }
+
+    /** The hash of something random. */
+    protected static final String DUMMY_HASH = PasswordHasher.hash(SecureTokens.generate());
 
     @Inject protected MsoyOOOUserRepository _authrep;
     @Inject protected SupportLogic _supportLogic;
