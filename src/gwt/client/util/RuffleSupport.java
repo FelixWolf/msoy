@@ -3,6 +3,8 @@
 
 package client.util;
 
+import com.google.gwt.user.client.Window;
+
 import com.threerings.msoy.data.all.DeploymentConfig;
 
 /**
@@ -36,8 +38,12 @@ public class RuffleSupport
     public static void ensureRuffle (String host, int port)
     {
         setBaseConfigNative();
-        addSocketProxyNative(host, port, "ws://" + DeploymentConfig.serverHost + ":" +
-            DeploymentConfig.wsProxyPort + "/ws/" + host + "/" + port);
+        // browsers don't allow unencrypted connections from encrypted pages; in that case there's a
+        // web server in front of us that handles the encryption, and it has to pass on /ws/ as well
+        String proxy = "https:".equals(Window.Location.getProtocol()) ?
+            "wss://" + Window.Location.getHost() :
+            "ws://" + DeploymentConfig.serverHost + ":" + DeploymentConfig.wsProxyPort;
+        addSocketProxyNative(host, port, proxy + "/ws/" + host + "/" + port);
         maybeInject();
     }
 

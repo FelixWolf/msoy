@@ -50,7 +50,8 @@ services:
       - "47623:47623"
       - "47624:47624"
       - "47625:47625"
-      - "47626:47626" # ws_proxy_port, used by Ruffle
+      # ws_proxy_port, used by Ruffle; nginx has to pass on /ws/ to this
+      - "127.0.0.1:47626:47626"
     volumes:
       - ./data/msoy-media:/export/msoy/pages/media/
       - ./data/msoy-log:/export/msoy/log/
