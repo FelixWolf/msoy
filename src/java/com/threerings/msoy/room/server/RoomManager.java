@@ -995,13 +995,50 @@ public class RoomManager extends SpotSceneManager
 
     // documentation inherited from RoomProvider
     public void updateRoom (ClientObject caller, final SceneUpdate update,
-                            RoomService.InvocationListener listener)
+                            final RoomService.InvocationListener listener)
         throws InvocationException
     {
         final MemberObject user = requireManager(caller);
+        final ItemIdent added = _updateChecker.checkUpdate(
+            (MsoySceneModel)_scene.getSceneModel(), update);
+        if (added == null) {
+            finishUpdateRoom(user, update, listener);
+            return;
+        }
 
+        // make sure that they may use the item they're adding
+        _itemMan.getItem(added, new ResultListener<Item>() {
+            public void requestCompleted (Item item) {
+                try {
+                    _updateChecker.checkItem(user.getMemberId(), added, item);
+                } catch (InvocationException ie) {
+                    log.warning("Refusing to add item to room", "who", user.who(),
+                        "where", where(), "item", added, "ownerId", item.ownerId);
+                    listener.requestFailed(ie.getMessage());
+                    return;
+                }
+                if (update instanceof SceneAttrsUpdate) {
+                    ((SceneAttrsUpdate)update).decor = (Decor)item;
+                }
+                finishUpdateRoom(user, update, listener);
+            }
+            public void requestFailed (Exception cause) {
+                listener.requestFailed((cause instanceof InvocationException) ?
+                    cause.getMessage() : RoomCodes.E_INTERNAL_ERROR);
+            }
+        });
+    }
+
+    /**
+     * Finishes {@link #updateRoom} once we know that the update is all right.
+     */
+    protected void finishUpdateRoom (final MemberObject user, final SceneUpdate update,
+                                     RoomService.InvocationListener listener)
+    {
         Runnable doUpdate = new Runnable() {
             public void run () {
+                _updateChecker.noteUpdate(
+                    user.getMemberId(), (MsoySceneModel)_scene.getSceneModel(), update);
                 doRoomUpdate(update, user.getMemberId(), user);
             }
         };
@@ -1820,8 +1857,7 @@ public class RoomManager extends SpotSceneManager
     protected void doRoomUpdate (
         final SceneUpdate update, final int memberId, final MemberObject user)
     {
-        // TODO: complicated verification of changes, including verifying that the user owns any
-        // item they're adding, etc.
+        // updates that come from clients have been checked by updateRoom
 
         final Runnable doUpdateScene = new Runnable() {
             public void run () {
@@ -2561,6 +2597,9 @@ public class RoomManager extends SpotSceneManager
 
     /** If non-null, a list of memberId blocked from the room. */
     protected Set<Integer> _booted;
+
+    /** Checks the updates we get from clients. */
+    protected final RoomUpdateChecker _updateChecker = new RoomUpdateChecker();
 
     /** True if the puppet is in the room, OR is believed to be on the way. */
     protected boolean _puppetInRoom;
