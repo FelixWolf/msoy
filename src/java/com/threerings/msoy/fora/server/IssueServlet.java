@@ -73,7 +73,9 @@ public class IssueServlet extends MsoyServiceServlet
     public ForumMessage loadMessage (int messageId)
         throws ServiceException
     {
-        // TODO Do we want to validate read priviledges for this message?
+        // support can read everything, so there's no need to check access to the message's group
+        requireSupportUser();
+
         ForumMessageRecord msgrec = _forumRepo.loadMessage(messageId);
         if (msgrec == null) {
             return null;
@@ -85,13 +87,15 @@ public class IssueServlet extends MsoyServiceServlet
     public List<ForumMessage> loadMessages (int issueId, int messageId)
         throws ServiceException
     {
+        requireSupportUser(); // see loadMessage
+
         List<ForumMessageRecord> msgrecs = _forumRepo.loadIssueMessages(issueId);
         if (messageId > 0) {
             ForumMessageRecord msgrec = _forumRepo.loadMessage(messageId);
-            msgrecs.add(0, msgrec);
+            if (msgrec != null) {
+                msgrecs.add(0, msgrec);
+            }
         }
-        // TODO Do we want to validate read priviledges for these individual messages?
-
         return _forumLogic.resolveMessages(msgrecs);
     }
 
@@ -161,6 +165,8 @@ public class IssueServlet extends MsoyServiceServlet
     public List<MemberName> loadOwners ()
         throws ServiceException
     {
+        requireSupportUser();
+
         List<MemberName> owners = Lists.newArrayList();
         List<Integer> gmrIds = _groupRepo.getMemberIdsWithRank(
             ServerConfig.getIssueGroupId(), Rank.MANAGER);
