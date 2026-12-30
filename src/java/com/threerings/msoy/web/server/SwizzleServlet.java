@@ -5,13 +5,13 @@ package com.threerings.msoy.web.server;
 
 import java.io.IOException;
 
-import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 import com.samskivert.util.StringUtil;
 
+import com.threerings.msoy.server.ServerConfig;
 import com.threerings.msoy.web.gwt.WebCreds;
 import com.threerings.msoy.web.gwt.WebUserService;
 
@@ -28,14 +28,21 @@ public class SwizzleServlet extends HttpServlet
     {
         // the token may have come straight from the URL, so ignore things that aren't tokens
         if (token != null && token.matches("[0-9A-Za-z_-]+")) {
-            Cookie cookie = new Cookie(WebCreds.credsCookie(), token);
-            cookie.setMaxAge(WebUserService.SESSION_DAYS * 24*60*60);
-            cookie.setPath("/");
-            // we need to strip our domain to match how GWT handles this cookie
-            String server = req.getServerName();
-            cookie.setDomain(server.substring(server.indexOf(".")+1));
-            rsp.addCookie(cookie);
+            // this has to match what client.shell.PrivateCookie does; it's for this host only, as
+            // others in our domain serve things that people uploaded
+            rsp.addHeader("Set-Cookie", WebCreds.credsCookie() + "=" + token + "; Path=/; Max-Age=" +
+                (WebUserService.SESSION_DAYS * 24*60*60) + "; SameSite=Lax" +
+                (isSecure(req) ? "; Secure" : ""));
         }
+    }
+
+    /**
+     * Returns true if the browser is using HTTPS, which ends at the proxy in front of us.
+     */
+    protected static boolean isSecure (HttpServletRequest req)
+    {
+        return req.isSecure() || "https".equalsIgnoreCase(req.getHeader("X-Forwarded-Proto")) ||
+            ServerConfig.getServerURL().startsWith("https:");
     }
 
     @Override // from HttpServlet

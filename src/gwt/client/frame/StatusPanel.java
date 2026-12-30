@@ -22,7 +22,6 @@ import com.threerings.gwt.ui.FloatPanel;
 import com.threerings.gwt.ui.SmartTable;
 import com.threerings.gwt.ui.WidgetUtil;
 import com.threerings.gwt.ui.Widgets;
-import com.threerings.gwt.util.CookieUtil;
 
 import com.threerings.msoy.data.all.MemberMailUtil;
 import com.threerings.msoy.data.all.MemberName;
@@ -34,6 +33,7 @@ import com.threerings.msoy.web.gwt.SessionData;
 import com.threerings.msoy.web.gwt.WebCreds;
 
 import client.shell.CShell;
+import client.shell.PrivateCookie;
 import client.shell.Session;
 import client.shell.ShellMessages;
 import client.ui.MsoyUI;
@@ -100,7 +100,7 @@ public class StatusPanel extends SmartTable
     public void didLogon (SessionData data)
     {
         _creds = data.creds;
-        CookieUtil.set("/", MAX_WHO_AGE, CookieNames.WHO, _creds.accountName, null);
+        PrivateCookie.set(MAX_WHO_AGE, CookieNames.WHO, _creds.accountName);
 
         boolean permaguest = MemberMailUtil.isPermaguest(_creds.accountName);
 

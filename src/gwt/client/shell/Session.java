@@ -186,7 +186,7 @@ public class Session
 
     protected static void setSessionCookie (String token)
     {
-        CookieUtil.set("/", WebUserService.SESSION_DAYS, WebCreds.credsCookie(), token, null);
+        PrivateCookie.set(WebUserService.SESSION_DAYS, WebCreds.credsCookie(), token);
     }
 
     protected static void validate (String token)
