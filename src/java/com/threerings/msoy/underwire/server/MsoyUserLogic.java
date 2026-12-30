@@ -3,6 +3,8 @@
 
 package com.threerings.msoy.underwire.server;
 
+import java.util.Properties;
+
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 
@@ -10,10 +12,12 @@ import com.samskivert.servlet.user.AuthenticationFailedException;
 import com.samskivert.servlet.user.InvalidPasswordException;
 import com.samskivert.servlet.user.NoSuchUserException;
 
-import com.threerings.underwire.server.SupportUserLogic;
-import com.threerings.underwire.web.client.UnderwireException;
-import com.threerings.underwire.web.data.Account;
-import com.threerings.underwire.web.data.AccountName;
+import com.samskivert.depot.PersistenceContext;
+
+import com.threerings.sling.server.UserLogic;
+import com.threerings.sling.web.client.SlingException;
+import com.threerings.sling.web.data.Account;
+import com.threerings.sling.web.data.AccountName;
 import com.threerings.user.OOOUser;
 import com.threerings.web.gwt.ServiceException;
 
@@ -29,64 +33,39 @@ import com.threerings.msoy.underwire.gwt.MsoyAccount;
 import static com.threerings.msoy.Log.log;
 
 /**
- * Customizes the {@link SupportUserLogic} with some MSOY bits.
+ * Customizes the {@link UserLogic} with some MSOY bits. What Sling calls the name of an account is
+ * the member id with us, and we have our own sessions and passwords.
  */
 @Singleton
-public class MsoyUserLogic extends SupportUserLogic
+public class MsoyUserLogic extends UserLogic
 {
-    @Inject public MsoyUserLogic (MsoyOOOUserRepository authRepo)
+    @Inject public MsoyUserLogic (PersistenceContext pctx)
     {
-        super(authRepo);
+        // the properties are for its user manager, which we don't use
+        super(new Properties(), pctx);
     }
 
-    @Override
-    public AccountName[] findAccountsByEmail (String query)
-        throws UnderwireException
-    {
-        // SupportUserLogic seems to go out of its way not to require email addresses to be
-        // case insensitive, so I guess we'll let it continue in that fasion -- but Whirled
-        // does downcase all email addresses, and so we want our searches to be similarly
-        // oblivious to case sensitivity
-
-        return super.findAccountsByEmail(query.toLowerCase());
-    }
-
-    @Override // from SupportUserLogic
+    @Override // from UserLogic
     public Caller loadCaller (String authtok)
-        throws UnderwireException
+        throws SlingException
     {
         try {
             MemberRecord mrec = _memberRepo.loadMemberForSession(authtok);
-            if (mrec == null) {
-                return null;
-            }
-
-            Caller caller = new Caller();
-            caller.authtok = authtok;
-            caller.username = String.valueOf(mrec.memberId);
-            caller.email = mrec.accountName;
-            caller.isSupport = mrec.isSupport();
-            return caller;
+            return (mrec == null) ? null : createCaller(mrec, authtok);
 
         } catch (Exception e) {
             log.warning("Failed to load caller.", e);
-            throw new UnderwireException("m.internal_error");
+            throw new SlingException("m.internal_error");
         }
     }
 
-    @Override // from SupportUserLogic
+    @Override // from UserLogic
     public Caller userLogin (String username, String password, int expireDays)
-        throws AuthenticationFailedException
+        throws AuthenticationFailedException, InvalidPasswordException, SlingException
     {
         try {
             MemberRecord mrec = _author.authenticateSession(username, password);
-
-            Caller caller = new Caller();
-            caller.username = Integer.toString(mrec.memberId);
-            caller.email = mrec.accountName;
-            caller.authtok = _memberRepo.startSession(mrec.memberId, expireDays);
-            caller.isSupport = mrec.isSupport();
-            return caller;
+            return createCaller(mrec, _memberRepo.startSession(mrec.memberId, expireDays));
 
         } catch (ServiceException se) {
             // convert the exception into the required type
@@ -101,63 +80,85 @@ public class MsoyUserLogic extends SupportUserLogic
         }
     }
 
-    @Override // from SupportUserLogic
+    @Override // from UserLogic
     public boolean refreshSession (String sessionKey, int expireDays)
     {
-        return _memberRepo.refreshSession(sessionKey, expireDays) != null;
+        // the rest of the site takes care of refreshing the session, and lets it last longer
+        return sessionKey != null && _memberRepo.loadMemberForSession(sessionKey) != null;
     }
 
-    // from interface UserLogic
+    @Override // from UserLogic
+    public String getSupportUsername (String accountName)
+        throws SlingException
+    {
+        OOOUser user = _msoyUserRepo.loadUserByAccountName(accountName);
+        return (user == null) ? null : getUsername(user);
+    }
+
+    @Override // from UserLogic
     public void updateEmail (Caller caller, String email)
-        throws UnderwireException
+        throws SlingException
     {
-        try {
-            MemberRecord mrec = _memberRepo.loadMember(caller.email);
-            if (mrec == null) {
-                throw new UnderwireException("m.unknown_user");
-            }
-            _accountLogic.updateAccountName(mrec, email);
-        } catch (ServiceException se) {
-            throw new UnderwireException(se.getMessage());
-        }
+        updateAccountName(caller.email, email);
     }
 
-    // from interface UserLogic
+    @Override // from UserLogic
+    public Account getAccountByName (int siteId, String accountName)
+        throws SlingException
+    {
+        return getAccount(siteId, accountName);
+    }
+
+    @Override // from UserLogic
+    public Account getAccount (int siteId, String name)
+        throws SlingException
+    {
+        OOOUser user = _msoyUserRepo.loadUserByAccountName(name.trim());
+        return (user == null) ? null : toAccount(siteId, user);
+    }
+
+    @Override // from UserLogic
     public void updateAccount (int accountId, String email, String password)
-        throws UnderwireException
+        throws SlingException
     {
-        OOOUser user = _supportrepo.loadUser(accountId);
+        OOOUser user = _userRepo.loadUser(accountId);
         if (user == null) {
-            throw new UnderwireException("m.unknown_user");
+            throw new SlingException("m.unknown_user");
         }
 
-        try {
-            MemberRecord mrec = _memberRepo.loadMember(user.email);
-            if (mrec == null) {
-                throw new UnderwireException("m.unknown_user");
+        String accountName = user.email;
+        if (email != null && !email.equals(accountName)) {
+            updateAccountName(accountName, email);
+            accountName = email;
+        }
+        if (password != null) {
+            try {
+                _accountLogic.changePassword(requireMember(accountName), password, null);
+            } catch (ServiceException se) {
+                throw new SlingException(se.getMessage());
             }
-            if (email != null && !email.equals(user.email)) {
-                _accountLogic.updateAccountName(mrec, email);
-                mrec.accountName = email;
-            }
-            if (password != null) {
-                _accountLogic.changePassword(mrec, password, null);
-            }
-        } catch (ServiceException se) {
-            throw new UnderwireException(se.getMessage());
         }
     }
 
-    @Override // from SupportUserLogic
+    @Override // from UserLogic
+    public AccountName[] findAccountsByEmail (String query)
+        throws SlingException
+    {
+        // Whirled downcases all email addresses, so we want our searches to be similarly oblivious
+        // to case sensitivity
+        return super.findAccountsByEmail(query.trim().toLowerCase());
+    }
+
+    @Override // from UserLogic
     protected String getUsername (OOOUser user)
-        throws UnderwireException
+        throws SlingException
     {
         return getUsername(user.email);
     }
 
-    @Override // from SupportUserLogic
+    @Override // from UserLogic
     protected String getUsername (String username)
-        throws UnderwireException
+        throws SlingException
     {
         try {
             MemberName name = _memberRepo.loadMemberName(username);
@@ -169,26 +170,51 @@ public class MsoyUserLogic extends SupportUserLogic
 
         } catch (Exception e) {
             log.warning("Error looking up member", e);
-            throw new UnderwireException("m.internal_error");
+            throw new SlingException("m.internal_error");
         }
     }
 
-    @Override // from SupportUserLogic
+    @Override // from UserLogic
     protected Account createAccount ()
     {
         return new MsoyAccount();
     }
 
-    @Override // from SupportUserLogic
-    protected void setUserEmail (OOOUser user, String email)
+    protected Caller createCaller (MemberRecord mrec, String authtok)
     {
-        if (user.username.equals(user.email)) {
-            user.username = email;
+        Caller caller = new Caller();
+        caller.authtok = authtok;
+        caller.username = String.valueOf(mrec.memberId);
+        caller.email = mrec.accountName;
+        caller.isJrSupport = mrec.isSupport();
+        caller.isSupport = mrec.isSupport();
+        caller.isAdmin = mrec.isAdmin();
+        caller.isMaintainer = mrec.isMaintainer();
+        return caller;
+    }
+
+    protected void updateAccountName (String oldEmail, String newEmail)
+        throws SlingException
+    {
+        try {
+            _accountLogic.updateAccountName(requireMember(oldEmail), newEmail);
+        } catch (ServiceException se) {
+            throw new SlingException(se.getMessage());
         }
-        user.email = email;
+    }
+
+    protected MemberRecord requireMember (String accountName)
+        throws SlingException
+    {
+        MemberRecord mrec = _memberRepo.loadMember(accountName);
+        if (mrec == null) {
+            throw new SlingException("m.unknown_user");
+        }
+        return mrec;
     }
 
     @Inject protected AccountLogic _accountLogic;
     @Inject protected MemberRepository _memberRepo;
     @Inject protected MsoyAuthenticator _author;
+    @Inject protected MsoyOOOUserRepository _msoyUserRepo;
 }

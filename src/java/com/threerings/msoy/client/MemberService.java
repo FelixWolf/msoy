@@ -64,7 +64,7 @@ public interface MemberService extends InvocationService<ClientObject>
     void acknowledgeWarning ();
 
     /**
-     * Posts a complaint event in underwire.
+     * Posts a complaint event in the support system.
      */
     void complainMember (int memberId, String complaint);
 

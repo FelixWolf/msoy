@@ -50,8 +50,8 @@ import com.threerings.orth.notify.data.GenericNotification;
 import com.threerings.orth.notify.data.Notification;
 
 import com.threerings.cron.server.CronLogic;
-import com.threerings.underwire.server.persist.EventRecord;
-import com.threerings.underwire.web.data.Event;
+import com.threerings.sling.server.persist.EventRecord;
+import com.threerings.sling.web.data.Event;
 
 import com.threerings.msoy.admin.server.MsoyAdminManager;
 import com.threerings.msoy.badge.server.BadgeManager;
@@ -457,7 +457,7 @@ public class MemberManager
 
     /**
      * Compile server-side information for a complaint against a MemberObject or a PlayerObject
-     * and file it with the Underwire system. Note that this method must be called on the dobj
+     * and file it with the Sling support system. Note that this method must be called on the dobj
      * thread. The target name is optional (only available when the complainee is online).
      */
     public void complainMember (final BodyObject complainer, final int targetId,
@@ -489,7 +489,8 @@ public class MemberManager
         final EventRecord event = new EventRecord();
         event.source = Integer.toString(complainerName.getId());
         event.sourceHandle = complainerName.toString();
-        event.status = Event.OPEN;
+        event.type = Event.Type.COMPLAINT;
+        event.setStatus(Event.Status.OPEN);
         event.subject = complaint;
 
         // format and provide the complainer's chat history

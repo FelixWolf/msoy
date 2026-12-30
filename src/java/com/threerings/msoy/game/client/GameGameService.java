@@ -23,7 +23,7 @@ public interface GameGameService extends InvocationService<ClientObject>
     void removeDevelopmentTrophies (int gameId, ConfirmListener listener);
 
     /**
-     * Posts a complaint event in underwire.
+     * Posts a complaint event in the support system.
      */
     void complainPlayer (int memberId, String complaint);
 }

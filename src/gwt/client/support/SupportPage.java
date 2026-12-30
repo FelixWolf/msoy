@@ -3,24 +3,34 @@
 
 package client.support;
 
-import java.util.Map;
+import java.util.List;
 
-import com.google.common.collect.Maps;
 import com.google.gwt.core.client.GWT;
-import com.google.gwt.user.client.History;
+import com.google.gwt.event.dom.client.ClickEvent;
+import com.google.gwt.event.dom.client.ClickHandler;
+import com.google.gwt.event.dom.client.HasClickHandlers;
+import com.google.gwt.user.client.rpc.AsyncCallback;
+import com.google.gwt.user.client.ui.Widget;
+
+import com.google.common.collect.Lists;
 
 import com.threerings.gwt.util.ServiceUtil;
-import com.threerings.underwire.gwt.client.AccountPopup;
-import com.threerings.underwire.gwt.client.AdminPanel;
-import com.threerings.underwire.gwt.client.ClientMessages;
-import com.threerings.underwire.gwt.client.PanelCreator;
-import com.threerings.underwire.gwt.client.ServerMessages;
-import com.threerings.underwire.gwt.client.WebContext.TokenResolver;
-import com.threerings.underwire.gwt.client.WebContext;
-import com.threerings.underwire.web.client.UnderwireService;
-import com.threerings.underwire.web.client.UnderwireServiceAsync;
-import com.threerings.underwire.web.data.Account;
-import com.threerings.underwire.web.data.AccountName;
+
+import com.threerings.sling.gwt.client.AccountsSection;
+import com.threerings.sling.gwt.client.EventsSection;
+import com.threerings.sling.gwt.client.FAQSection;
+import com.threerings.sling.gwt.client.ReportsSection;
+import com.threerings.sling.gwt.client.SlingApp;
+import com.threerings.sling.gwt.client.SlingContext;
+import com.threerings.sling.gwt.client.SlingNav.Events;
+import com.threerings.sling.gwt.client.SlingUtils;
+import com.threerings.sling.gwt.util.Arguments;
+import com.threerings.sling.gwt.util.AuthLevel;
+import com.threerings.sling.gwt.util.PageAddress;
+import com.threerings.sling.gwt.util.SectionId;
+import com.threerings.sling.web.client.SlingService;
+import com.threerings.sling.web.client.SlingServiceAsync;
+import com.threerings.sling.web.data.Account;
 
 import com.threerings.msoy.underwire.gwt.SupportService;
 import com.threerings.msoy.web.gwt.Args;
@@ -28,53 +38,36 @@ import com.threerings.msoy.web.gwt.Pages;
 
 import client.shell.CShell;
 import client.shell.Page;
-import client.shell.ShellMessages;
 import client.ui.MsoyUI;
 import client.util.Link;
 
+/**
+ * Displays the contact form for our members, and the Sling support system for support staff.
+ */
 public class SupportPage extends Page
 {
     @Override // from Page
-    public void onHistoryChanged (Args args)
+    public void onHistoryChanged (final Args args)
     {
         // tell them they need to register before they can do any support stuff
         if (!MsoyUI.requireRegistered()) {
             return;
         }
 
-        // create our auth credentials if we don't already have them
-        if (_webctx.ainfo == null && CSupport.creds != null) {
-            UnderwireService.AuthInfo ainfo = new UnderwireService.AuthInfo();
-            ainfo.authtok = CSupport.creds.token;
-            ainfo.name = new AccountName(""+CSupport.getMemberId(), CSupport.creds.name.toString());
-            ainfo.email = CSupport.creds.accountName;
-            ainfo.isAdmin = CSupport.isSupport();
-            if (ainfo.isAdmin) {
-                ainfo.gameURL = "/#adminz-info_";
-                ainfo.billingURL = "/#me-transactions_2_";
-            }
-            _webctx.ainfo = ainfo;
+        if (_ctx.ainfo != null) {
+            showPage(args);
+            return;
         }
 
-        String action = args.get(0, "");
-        if (action.equals("admin")) {
-            if (!CSupport.isSupport()) {
-                setContent(CSupport.msgs.supportTitle(),
-                           MsoyUI.createLabel(CSupport.msgs.lackPrivileges(), "infoLabel"));
-                return;
+        _ctx.validateSession(new AsyncCallback<Void>() {
+            public void onSuccess (Void result) {
+                showPage(args);
             }
-            AdminPanel panel = new AdminPanel(_webctx);
-            setContent(CSupport.msgs.supportTitle(), panel);
-            panel.init();
-
-            String token = args.get(1, "");
-            if (!token.isEmpty()) {
-                _webctx.frame.navigate(token);
+            public void onFailure (Throwable cause) {
+                setContent(CSupport.msgs.supportTitle(), MsoyUI.createLabel(
+                    SlingUtils.translateServerError(cause), "infoLabel"));
             }
-        } else {
-            ContactPanel panel = new ContactPanel(_webctx);
-            setContent(CSupport.msgs.contactTitle(), panel);
-        }
+        });
     }
 
     @Override
@@ -83,55 +76,133 @@ public class SupportPage extends Page
         return Pages.SUPPORT;
     }
 
+    protected void showPage (Args args)
+    {
+        String section = args.get(0, "");
+        if (section.isEmpty()) {
+            _showingApp = false;
+            setContent(CSupport.msgs.contactTitle(), new ContactPanel(_ctx));
+            return;
+        }
+
+        if (!_ctx.isSupport()) {
+            _showingApp = false;
+            setContent(CSupport.msgs.supportTitle(),
+                       MsoyUI.createLabel(CSupport.msgs.lackPrivileges(), "infoLabel"));
+            return;
+        }
+
+        if (!_showingApp) {
+            _showingApp = true;
+            setContent(CSupport.msgs.supportTitle(), _ctx.app.getMainPanel());
+        }
+        _token = args.toToken();
+        _ctx.app.openPage(section.equals("admin") ? Events.quickSearchOpen() : toAddress(args));
+    }
+
+    /**
+     * Converts the arguments of our page to a page of Sling: the first is the section and the
+     * others are passed on to it.
+     */
+    protected static PageAddress toAddress (Args args)
+    {
+        List<String> values = Lists.newArrayList();
+        for (int ii = 1; ii < args.getArgCount(); ii++) {
+            values.add(args.get(ii, ""));
+        }
+        return new PageAddress(new SectionId(args.get(0, "")), new Arguments(values));
+    }
+
+    /**
+     * Does the inverse of {@link #toAddress}.
+     */
+    protected static Args toArgs (PageAddress address)
+    {
+        return Args.compose(address.sectionId, address.arguments.values);
+    }
+
     @Override // from Page
     protected void initContext ()
     {
         super.initContext();
 
-        // create our Underwire context
-        _webctx = new WebContext();
-        _webctx.undersvc = (UnderwireServiceAsync)ServiceUtil.bind(
-            GWT.create(UnderwireService.class), SupportService.ENTRY_POINT);
-        _webctx.cmsgs = (ClientMessages)GWT.create(ClientMessages.class);
-        _webctx.smsgs = (ServerMessages)GWT.create(ServerMessages.class);
-        _webctx.supportPrefix = "Agent ";
-
-        _webctx.panelCreator = new PanelCreator() {
-            @Override public AccountPopup createAccountPanel (
-                WebContext ctx, Account account, boolean autoShowRelated) {
-                return new MsoyAccountPopup(ctx, account, autoShowRelated);
-            }
-        };
-
-        _webctx.frame = new WebContext.Frame () {
-            public String md5hex (String text) {
-                return CShell.frame.md5hex(text);
-            }
-            public void navigatedTo (String token) {
-                History.newItem(Link.createToken(Pages.SUPPORT, "admin", token), false);
-            }
-            public void navigate (String token) {
-                String[] tokens = token.split(":");
-                if (tokens.length > 0) {
-                    WebContext.TokenResolver tr = _resolvers.get(tokens[0]);
-                    if (tr != null) {
-                        tr.show(tokens);
-                    }
-                }
-            }
-            public void addTokenResolver (String type, WebContext.TokenResolver tr) {
-                _resolvers.put(type, tr);
-            }
-
-            protected Map<String, TokenResolver> _resolvers =
-                Maps.newHashMap();
-        };
-
         // initialize our MSOY context
         CSupport.msgs = (SupportMessages)GWT.create(SupportMessages.class);
+
+        // create our Sling context
+        _ctx = new MsoyContext();
+        _ctx.svc = (SlingServiceAsync)ServiceUtil.bind(
+            GWT.create(SlingService.class), SupportService.ENTRY_POINT);
+        _ctx.supportPrefix = "";
+        SlingApp<SlingContext> app = new SlingApp<SlingContext>(_ctx) {
+            @Override protected Widget createToolbar (AuthLevel level, String username) {
+                return new SupportBar(_ctx);
+            }
+        };
+        app.registerSection(new AccountsSection<SlingContext>() {
+            @Override protected Widget createAccountPanel (SlingContext ctx, Account account) {
+                return new MsoyAccountPanel(ctx, account);
+            }
+        });
+        app.registerSection(new EventsSection<SlingContext>());
+        app.registerSection(new FAQSection<SlingContext>());
+        app.registerSection(new ReportsSection<SlingContext>());
+        _ctx.app = app;
     }
 
-    protected WebContext _webctx;
+    /**
+     * Has the top-level frame take care of all navigation, which then tells us to show the page.
+     */
+    protected class MsoyContext extends SlingContext
+    {
+        @Override public void navigate (PageAddress address) {
+            if (!refresh(address)) {
+                Link.go(Pages.SUPPORT, toArgs(address));
+            }
+        }
 
-    protected static final ShellMessages _cmsgs = GWT.create(ShellMessages.class);
+        @Override public Widget createLink (String label, final PageAddress address) {
+            // Sling counts on its links being block elements, like those of GWT
+            Widget link = Link.createBlock(label, null, Pages.SUPPORT, toArgs(address));
+            if (link instanceof HasClickHandlers) {
+                ((HasClickHandlers)link).addClickHandler(new ClickHandler() {
+                    public void onClick (ClickEvent event) {
+                        refresh(address);
+                    }
+                });
+            }
+            return link;
+        }
+
+        @Override protected Frame makeDefaultFrame () {
+            return new Frame() {
+                public String md5hex (String text) {
+                    return CShell.frame.md5hex(text);
+                }
+                public String toToken (PageAddress page) {
+                    return Link.createToken(Pages.SUPPORT, toArgs(page));
+                }
+                public void navigatedTo (PageAddress page) {
+                    // the frame already knows, as that's where we got the page from
+                }
+            };
+        }
+
+        /**
+         * The frame ignores links to the current page, so we have to reload that ourselves.
+         */
+        protected boolean refresh (PageAddress address) {
+            if (!toArgs(address).toToken().equals(_token)) {
+                return false;
+            }
+            app.openPage(address);
+            return true;
+        }
+    }
+
+    protected SlingContext _ctx;
+
+    /** Whether Sling is what we're currently showing, and the arguments of its current page. */
+    protected boolean _showingApp;
+    protected String _token;
 }

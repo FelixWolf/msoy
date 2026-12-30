@@ -3,7 +3,7 @@
 
 package com.threerings.msoy.underwire.gwt;
 
-import com.threerings.underwire.web.data.Account;
+import com.threerings.sling.web.data.Account;
 
 public class MsoyAccount extends Account
 {

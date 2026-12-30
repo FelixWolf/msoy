@@ -10,7 +10,7 @@ import com.google.inject.Singleton;
 
 import com.samskivert.util.StringUtil;
 
-import com.threerings.underwire.server.GameActionHandler;
+import com.threerings.sling.server.GameActionHandler;
 
 import com.threerings.msoy.server.MemberNodeActions;
 import com.threerings.msoy.server.ServerConfig;
@@ -24,7 +24,7 @@ import static com.threerings.msoy.Log.log;
  * Provides whirled game-specific action handling.
  */
 @Singleton
-public class MsoyGameActionHandler extends GameActionHandler
+public class MsoyGameActionHandler implements GameActionHandler
 {
     @Override // from GameActionHandler
     public void ban (String accountName)
@@ -59,7 +59,8 @@ public class MsoyGameActionHandler extends GameActionHandler
     }
 
     @Override // from GameActionHandler
-    public void sendMessage (String senderAccount, String recipAccount, String message)
+    public void sendMessage (String senderAccount, String recipAccount, String recipHandle,
+                             String message)
     {
         MemberRecord recRec = _memberRepo.loadMember(getMemberId(recipAccount));
         if (recRec == null) {

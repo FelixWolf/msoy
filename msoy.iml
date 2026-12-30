@@ -956,7 +956,6 @@
       </library>
     </orderEntry>
     <orderEntry type="module" module-name="toybox" />
-    <orderEntry type="module" module-name="underwire" />
     <orderEntry type="module" module-name="gwt-utils" />
     <orderEntry type="module-library">
       <library name="etc">

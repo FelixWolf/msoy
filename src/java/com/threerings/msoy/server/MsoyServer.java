@@ -6,6 +6,7 @@ package com.threerings.msoy.server;
 import java.io.File;
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.util.Properties;
 import java.util.Set;
 
 import com.google.common.base.Predicate;
@@ -22,10 +23,15 @@ import com.whirled.game.server.persist.GameCookieRepository;
 
 import com.rabbitmq.client.ConnectionFactory;
 
+import com.samskivert.util.Config;
 import com.samskivert.util.Interval;
 import com.samskivert.util.Invoker;
 import com.samskivert.util.Lifecycle;
 
+import com.samskivert.servlet.IndiscriminateSiteIdentifier;
+import com.samskivert.servlet.SiteIdentifier;
+
+import com.threerings.util.MessageManager;
 import com.threerings.util.Name;
 
 import com.threerings.presents.net.AuthRequest;
@@ -64,6 +70,11 @@ import com.threerings.pulse.server.PeerPulseRecorder;
 import com.threerings.pulse.server.PresentsPulseRecorder;
 import com.threerings.pulse.server.PulseModule;
 
+import com.threerings.sling.server.GameActionHandler;
+import com.threerings.sling.server.GameInfoProvider;
+import com.threerings.sling.server.UserLogic;
+import com.threerings.user.depot.DepotUserRepository;
+
 import com.threerings.msoy.admin.server.MsoyAdminManager;
 import com.threerings.msoy.admin.server.MsoyPulseRecorder;
 import com.threerings.msoy.bureau.server.MsoyBureauRegistry;
@@ -86,7 +97,11 @@ import com.threerings.msoy.room.server.PetManager;
 import com.threerings.msoy.room.server.SceneLogic;
 import com.threerings.msoy.server.MsoyClientManager;
 import com.threerings.msoy.server.persist.BatchInvoker;
+import com.threerings.msoy.server.persist.MsoyOOOUserRepository;
 import com.threerings.msoy.spam.server.SpamLogic;
+import com.threerings.msoy.underwire.server.MsoyGameActionHandler;
+import com.threerings.msoy.underwire.server.MsoyGameInfoProvider;
+import com.threerings.msoy.underwire.server.MsoyUserLogic;
 import com.threerings.msoy.web.server.MsoyHttpServer;
 import com.threerings.msoy.world.server.WorldManager;
 import com.threerings.msoy.world.tour.server.TourManager;
@@ -132,6 +147,14 @@ public class MsoyServer extends MsoyBaseServer
             bind(GameCookieRepository.class).to(MsoyGameCookieRepository.class);
             // msoy auth dependencies
             bind(AuthenticationDomain.class).to(OOOAuthenticationDomain.class);
+            // support system dependencies
+            bind(DepotUserRepository.class).to(MsoyOOOUserRepository.class);
+            bind(GameActionHandler.class).to(MsoyGameActionHandler.class);
+            bind(GameInfoProvider.class).to(MsoyGameInfoProvider.class);
+            bind(UserLogic.class).to(MsoyUserLogic.class);
+            bind(SiteIdentifier.class).toInstance(new IndiscriminateSiteIdentifier());
+            bind(MessageManager.class).to(ServerMessages.class);
+            bind(Config.class).toInstance(new Config("sling", new Properties()));
             // Messaging dependencies
             bind(MessageConnection.class).toInstance(createAMQPConnection());
         }

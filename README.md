@@ -59,7 +59,7 @@ that's derived from it with `ant genservice`, `ant genreceiver`, `ant gendobj` o
 Some of what we need is in Git submodules, which you have to fetch before you can build anything:
 
 ```
-git submodule update --init projects/whirled-api projects/narya projects/thane
+git submodule update --init projects/whirled-api projects/narya projects/thane projects/sling
 ```
 
 * `whirled-api` is the API that avatars, furniture and games are written against, and the code that
@@ -67,6 +67,7 @@ git submodule update --init projects/whirled-api projects/narya projects/thane
 * `narya` is the networking library. We get most of it from Maven, but build its web interface and the
   tools that generate code from here.
 * `thane` runs the server side code of games.
+* `sling` is the support system: the pages where members ask for help and support staff replies.
 
 ### Ruffle
 
@@ -130,7 +131,7 @@ see something like the following, then you're in good shape:
 2015-09-02 09:36:44,757 INFO Logger: Running in cluster mode as node 'msoy1'.
 2015-09-02 09:36:44,765 INFO Logger: Scheduling reboot on Thu Sep 03 01:00:00 PDT 2015 for automatic.
 2015-09-02 09:36:44,810 INFO Slf4jLog: jetty-6.1.25
-2015-09-02 09:36:44,825 INFO Logger: Underwire servlet initialized.
+2015-09-02 09:36:44,825 INFO Logger: Sling servlet initialized
 2015-09-02 09:36:44,872 INFO Slf4jLog: Started MsoyHttpServer$MsoyChannelConnector@0.0.0.0:8080
 2015-09-02 09:36:44,901 INFO Logger: Policy server listening on port 47623.
 2015-09-02 09:36:44,903 INFO Logger: Msoy server initialized.

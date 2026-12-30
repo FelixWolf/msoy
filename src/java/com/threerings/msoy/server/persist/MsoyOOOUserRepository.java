@@ -36,8 +36,8 @@ import com.samskivert.depot.expression.SQLExpression;
 
 import com.threerings.presents.annotation.BlockingThread;
 
-import com.threerings.underwire.server.persist.SupportRepository;
 import com.threerings.user.OOOUser;
+import com.threerings.user.OOOUserCard;
 import com.threerings.user.depot.DepotUserRepository;
 import com.threerings.user.depot.OOOUserRecord;
 import com.threerings.user.depot.UserIdentRecord;
@@ -63,7 +63,6 @@ import static com.threerings.msoy.Log.log;
  */
 @Singleton @BlockingThread
 public class MsoyOOOUserRepository extends DepotUserRepository
-    implements SupportRepository
 {
     @Inject public MsoyOOOUserRepository (PersistenceContext ctx)
     {
@@ -130,11 +129,13 @@ public class MsoyOOOUserRepository extends DepotUserRepository
         }
     }
 
-    // from SupportRepository
+    /**
+     * Loads the user of the member with the supplied id, or null if there is no such member.
+     */
     public OOOUser loadUserByAccountName (String accountName)
     {
-        // this is some hackery that we do to integerate Underwire with Whirled: we provide
-        // MemberRecord.memberId to Underwire as the account's string name, then when Underwire
+        // this is some hackery that we do to integrate Sling with Whirled: we provide
+        // MemberRecord.memberId to Sling as the account's string name, then when Sling
         // looks up accounts by name, we turn the string back into a memberId, look up the email
         // address for that member and then use that to load the OOOUser record for the member in
         // question; the only guarantee is that MemberRecord.accountName == OOOUser.email,
@@ -154,7 +155,7 @@ public class MsoyOOOUserRepository extends DepotUserRepository
     @Override // documentation inherited
     public List<Tuple<Integer, String>> getUsersOfMachIdent (String machIdent)
     {
-        // We need to return the email as our "username" for underwire
+        // We need to return the email as our "username" for Sling
         List<Tuple<Integer,String>> users = Lists.newArrayList();
         Join join = new Join(UserIdentRecord.class, Ops.and(
                                  OOOUserRecord.USER_ID.eq(UserIdentRecord.USER_ID),
@@ -166,9 +167,39 @@ public class MsoyOOOUserRepository extends DepotUserRepository
     }
 
     @Override // documentation inherited
+    public List<OOOUserCard> getUsersOfMachIdentCards (String machIdent)
+    {
+        // We need to return the email as our "username" for Sling
+        List<OOOUserCard> users = Lists.newArrayList();
+        Join join = new Join(UserIdentRecord.class, Ops.and(
+                                 OOOUserRecord.USER_ID.eq(UserIdentRecord.USER_ID),
+                                 UserIdentRecord.MACH_IDENT.eq(machIdent)));
+        for (OOOUserRecord record : findAll(OOOUserRecord.class, join)) {
+            users.add(new OOOUserCard(record.userId, record.email, record.flags));
+        }
+        return users;
+    }
+
+    @Override // documentation inherited
+    public List<String> getTokenUsernames (Collection<String> usernames, byte token)
+    {
+        // And if we're given those, we need to look for them in the right place
+        List<String> matches = Lists.newArrayList();
+        if (!usernames.isEmpty()) {
+            for (OOOUserRecord record : findAll(
+                     OOOUserRecord.class, new Where(OOOUserRecord.EMAIL.in(usernames)))) {
+                if (toUser(record).holdsToken(token)) {
+                    matches.add(record.email);
+                }
+            }
+        }
+        return matches;
+    }
+
+    @Override // documentation inherited
     public List<Tuple<Integer, String>> getUsersOfMachIdents (String[] idents)
     {
-        // We need to return the email as our "username" for underwire
+        // We need to return the email as our "username" for Sling
         List<Tuple<Integer,String>> users = Lists.newArrayList();
         Join join = new Join(UserIdentRecord.class, Ops.and(
                                  OOOUserRecord.USER_ID.eq(UserIdentRecord.USER_ID),
@@ -182,7 +213,7 @@ public class MsoyOOOUserRepository extends DepotUserRepository
     @Override // documentation inherited
     public String[] getUsernames (String email)
     {
-        // We need to return the email as our "username" for underwire
+        // We need to return the email as our "username" for Sling
         List<String> usernames = Lists.newArrayList();
         Where where = new Where(OOOUserRecord.EMAIL, email);
         for (OOOUserRecord record : findAll(OOOUserRecord.class, where)) {

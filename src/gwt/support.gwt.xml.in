@@ -1,12 +1,14 @@
 <module>
   <inherits name="page"/>
-  <inherits name="com.threerings.underwire.Admin"/>
-  <inherits name="com.threerings.underwire.User"/>
+  <inherits name="com.threerings.sling.Admin"/>
 
   <source path="client/support"/>
   <source path="com/threerings/msoy/underwire/gwt"/>
 
   <public path="public/support"/>
+  <!-- the module this belongs to would have us build this page for five languages -->
+  <public path="com/threerings/sling/gwt/public/user"/>
+  <stylesheet src="user.css"/>
   <stylesheet src="/themed/css/support.css?themeId=0"/>
 
   <entry-point class="client.support.SupportPage"/>

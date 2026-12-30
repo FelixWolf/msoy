@@ -112,7 +112,7 @@
   <!-- fetches our library dependencies -->
   <property name="gwt.version" value="2.6.1"/>
   <property name="narya.src" value="projects/narya/core/src/main/java"/>
-  <target name="mavendeps" depends="prepare,buildtool,-check-narya,-check-thane">
+  <target name="mavendeps" depends="prepare,buildtool,-check-narya,-check-thane,-check-sling">
     <ifstale stamp="libraries"
              inputs="pom.xml build.xml build/etc/build-support.xml artifacts.jar lib
                      ${narya.src}/com/threerings/admin/web ${narya.src}/com/threerings/web
@@ -130,12 +130,13 @@
       </copyfilelist>
       <antcall target="-mavendeps-java"/>
       <antcall target="-mavendeps-as"/>
-      <!-- the above also deleted the libraries we built from projects/whirled-api -->
+      <!-- the above also deleted the libraries we built from projects/whirled-api and sling -->
       <delete failonerror="false">
-        <fileset dir="${deploy.dir}/stamps" includes="whirled-api-*"/>
+        <fileset dir="${deploy.dir}/stamps" includes="whirled-api-*,sling"/>
       </delete>
     </ifstale>
     <antcall target="-whirledapi-java"/>
+    <antcall target="-sling"/>
   </target>
 
   <target name="-mavendeps-java">
@@ -147,6 +148,13 @@
       <arg value="-DincludeScope=test"/>
       <arg value="-DoutputDirectory=${basedir}/${deploy.dir}/lib"/>
     </exec>
+    <!-- this contains an old copy of ooo-user, which we get from Maven Central -->
+    <move file="${deploy.dir}/lib/threerings-1.1.jar" tofile="${deploy.dir}/threerings-all.jar"/>
+    <jar destfile="${deploy.dir}/lib/threerings-1.1.jar" update="false">
+      <zipfileset src="${deploy.dir}/threerings-all.jar"
+                  excludes="META-INF/**,com/threerings/user/**,com/threerings/servlet/*,com/threerings/servlet/persist/**"/>
+    </jar>
+    <delete file="${deploy.dir}/threerings-all.jar"/>
 
     <!-- these libraries we only need to build -->
     <artifact:dependencies filesetId="build.fileset">
@@ -171,11 +179,6 @@
         <exclusion groupId="com.threerings" artifactId="whirled-code"/>
       </dependency>
       <dependency groupId="com.threerings" artifactId="orth-gwt" version="0.9"/>
-      <dependency groupId="com.threerings" artifactId="underwire" version="1.0">
-        <!-- only its server side needs this -->
-        <exclusion groupId="com.threerings" artifactId="threerings"/>
-      </dependency>
-      <dependency groupId="com.threerings" artifactId="underwire-gwt" version="1.0"/>
       <dependency groupId="com.threerings" artifactId="gwt-utils" version="1.9-SNAPSHOT"/>
       <dependency groupId="com.google.guava" artifactId="guava-gwt" version="18.0"/>
       <!-- findbugs needed for a guava-gwt problem: may not be required in the future -->
@@ -197,6 +200,7 @@
   <target name="-mavendeps-as">
     <!-- these libraries we need for building actionscript -->
     <artifact:dependencies filesetId="aslib.fileset">
+      <remoteRepository id="central" url="https://repo1.maven.org/maven2"/>
       <remoteRepository id="ooo-public" url="https://raw.githubusercontent.com/threerings/maven-repo/refs/heads/master/repository"/>
       <dependency groupId="org.osflash" artifactId="signals"
                   version="0.8.1-varargs" type="swc"/>
@@ -240,6 +244,59 @@
     <available property="have.thane" file="projects/thane/bin/thane.swc"/>
     <fail unless="have.thane"
           message="Please run 'git submodule update --init projects/thane' first."/>
+  </target>
+
+  <target name="-check-sling">
+    <available property="have.sling" file="${sling.dir}/src/main/java"/>
+    <fail unless="have.sling"
+          message="Please run 'git submodule update --init projects/sling' first."/>
+  </target>
+
+  <!-- the support system is built from a Git submodule: a library for the server, and the source
+       that GWT compiles our support page from -->
+  <property name="sling.dir" value="projects/sling"/>
+  <target name="-sling">
+    <ifstale stamp="sling" inputs="${sling.dir}/src ${sling.dir}/rsrc build.xml
+                                   ${deploy.dir}/stamps/libraries">
+      <echo>Compiling Sling...</echo>
+      <delete dir="${deploy.dir}/sling"/>
+      <mkdir dir="${deploy.dir}/sling"/>
+      <javac17 srcdir="${sling.dir}/src/main/java" destdir="${deploy.dir}/sling"
+               includeAntRuntime="false" debug="on" source="1.8" target="1.8" encoding="UTF-8">
+        <!-- this is an example, and needs a library that we don't have -->
+        <exclude name="com/threerings/sling/web/server/SampleServletConfig.java"/>
+        <!-- this is for Java clients -->
+        <exclude name="com/threerings/slink/**"/>
+        <classpath>
+          <fileset dir="${deploy.dir}/lib" includes="*.jar" excludes="sling.jar"/>
+        </classpath>
+      </javac17>
+      <jar destfile="${deploy.dir}/lib/sling.jar" update="false">
+        <fileset dir="${deploy.dir}/sling"/>
+        <zipfileset dir="${sling.dir}/rsrc" prefix="rsrc"/>
+      </jar>
+      <!-- this creates the classes for its messages, for which we want to use a copy -->
+      <delete dir="${deploy.dir}/sling-gwt"/>
+      <copy todir="${deploy.dir}/sling-gwt">
+        <fileset dir="${sling.dir}/src/main/gwt" includes="com/**"/>
+      </copy>
+      <taskdef name="i18nsync" classname="com.threerings.gwt.tools.I18nSyncTask"
+               classpathref="gwt.classpath"/>
+      <i18nsync srcdir="${deploy.dir}/sling-gwt">
+        <fileset dir="${deploy.dir}/sling-gwt" includes="**/*Messages.properties"
+                 excludes="**/ServerMessages.properties"/>
+      </i18nsync>
+      <jar destfile="${deploy.dir}/build/sling-gwt.jar" update="false">
+        <fileset dir="${deploy.dir}/sling-gwt"/>
+        <fileset dir="${sling.dir}/src/main/java">
+          <include name="com/threerings/sling/web/client/**"/>
+          <include name="com/threerings/sling/web/data/**"/>
+        </fileset>
+      </jar>
+      <!-- javac only looks at sources, so make it recompile against the new library -->
+      <delete dir="${classes.dir}/com"/>
+      <delete dir="${tclasses.dir}/com"/>
+    </ifstale>
   </target>
 
   <!-- the Whirled API is built from a Git submodule against the same libraries that we use; this
@@ -453,6 +510,7 @@
        so we compile it from the Git submodule, which should match the version of Narya in pom.xml -->
   <target name="toolprep" depends="prepare,mavendeps">
     <artifact:dependencies pathId="javassist.classpath">
+      <remoteRepository id="central" url="https://repo1.maven.org/maven2"/>
       <dependency groupId="org.javassist" artifactId="javassist" version="3.18.2-GA"/>
     </artifact:dependencies>
     <path id="tools.classpath">
@@ -555,6 +613,7 @@
     <property name="gwt.heap" value="2g"/>
 
     <artifact:dependencies pathId="gwt-dev.classpath">
+      <remoteRepository id="central" url="https://repo1.maven.org/maven2"/>
       <dependency groupId="com.google.gwt" artifactId="gwt-dev" version="${gwt.version}"/>
     </artifact:dependencies>
     <path id="gwt.compile.classpath">
@@ -966,6 +1025,7 @@
     </javac17>
     <!-- now actually generate the async interfaces -->
     <artifact:dependencies pathId="asyncgen.classpath">
+      <remoteRepository id="central" url="https://repo1.maven.org/maven2"/>
       <dependency groupId="com.samskivert" artifactId="gwt-asyncgen" version="1.0"/>
     </artifact:dependencies>
     <taskdef name="genasync" classname="com.samskivert.asyncgen.AsyncGenTask"

@@ -9,14 +9,12 @@ import com.google.inject.Singleton;
 import com.samskivert.util.Invoker;
 import com.samskivert.util.StringUtil;
 
-import com.samskivert.depot.PersistenceContext;
-
 import com.threerings.presents.annotation.BlockingThread;
 import com.threerings.presents.annotation.MainInvoker;
 
-import com.threerings.underwire.server.persist.EventRecord;
-import com.threerings.underwire.server.persist.UnderwireRepository;
-import com.threerings.underwire.web.data.Event;
+import com.threerings.sling.server.persist.EventRecord;
+import com.threerings.sling.server.persist.SlingRepository;
+import com.threerings.sling.web.data.Event;
 import com.threerings.user.OOOUser;
 
 import com.threerings.msoy.data.all.MemberName;
@@ -30,16 +28,11 @@ import com.threerings.msoy.web.gwt.Pages;
 import static com.threerings.msoy.Log.log;
 
 /**
- * Handles generating events for the Underwire support system.
+ * Handles generating events for the Sling support system.
  */
 @Singleton @BlockingThread
 public class SupportLogic
 {
-    @Inject public SupportLogic (PersistenceContext perCtx)
-    {
-        _underRepo = new UnderwireRepository(perCtx);
-    }
-
     /**
      * Adds an auto-ban event record to the user.
      */
@@ -50,9 +43,10 @@ public class SupportLogic
         event.source = Integer.toString(name.getId());
         event.sourceHandle = name.toString();
         event.chatHistory = "";
-        event.status = Event.RESOLVED_CLOSED;
+        event.type = Event.Type.SUPPORT_ACTION;
+        event.setStatus(Event.Status.RESOLVED_CLOSED);
         event.subject = reason;
-        _underRepo.insertEvent(event);
+        _slingRepo.insertEvent(event);
     }
 
     /**
@@ -72,7 +66,7 @@ public class SupportLogic
         }
 
         // add the event to the repository
-        _underRepo.insertEvent(event);
+        _slingRepo.insertEvent(event);
     }
 
     public void addProfileComplaint (MemberName source, int targetId, String description)
@@ -80,7 +74,8 @@ public class SupportLogic
         EventRecord event = new EventRecord();
         event.source = Integer.toString(source.getId());
         event.sourceHandle = source.toString();
-        event.status = Event.OPEN;
+        event.type = Event.Type.COMPLAINT;
+        event.setStatus(Event.Status.OPEN);
         event.subject = description;
 
         // Include their current status in the report
@@ -99,7 +94,8 @@ public class SupportLogic
         final EventRecord event = new EventRecord();
         event.source = Integer.toString(source.getId());
         event.sourceHandle = source.toString();
-        event.status = Event.OPEN;
+        event.type = Event.Type.COMPLAINT;
+        event.setStatus(Event.Status.OPEN);
         event.subject = subject;
         event.link = link;
         event.chatHistory = message.replaceAll("<br/>", "");
@@ -111,7 +107,7 @@ public class SupportLogic
         } else {
             event.targetHandle = target.toString();
         }
-        _underRepo.insertEvent(event);
+        _slingRepo.insertEvent(event);
     }
 
     /**
@@ -127,7 +123,8 @@ public class SupportLogic
         EventRecord event = new EventRecord();
         event.source = String.valueOf(source.getId());
         event.sourceHandle = source.toString();
-        event.status = Event.RESOLVED_CLOSED;
+        event.type = Event.Type.NOTE;
+        event.setStatus(Event.Status.RESOLVED_CLOSED);
         event.subject = subj;
         event.link = link;
         event.target = String.valueOf(targetId);
@@ -138,7 +135,7 @@ public class SupportLogic
         } else {
             event.targetHandle = target.toString();
         }
-        _underRepo.insertEvent(event);
+        _slingRepo.insertEvent(event);
     }
 
     /**
@@ -150,18 +147,18 @@ public class SupportLogic
         event.source = "";
         event.target = String.valueOf(thief.getId());
         event.targetHandle = thief.toString();
-        event.status = Event.OPEN;
+        event.type = Event.Type.COMPLAINT;
+        event.setStatus(Event.Status.OPEN);
         event.subject = "[auto] Duplicate item";
         event.link = Pages.STUFF.makeURL("d", newItem.getType(), newItem.itemId);
         event.chatHistory = "This item appears to conflict with '" + existingItem.name + "': " +
             Pages.STUFF.makeURL("d", existingItem.getType(), existingItem.itemId);
-        _underRepo.insertEvent(event);
+        _slingRepo.insertEvent(event);
     }
-
-    protected UnderwireRepository _underRepo;
 
     @Inject protected @MainInvoker Invoker _invoker;
     @Inject protected MemberLocator _locator;
     @Inject protected MemberRepository _memberRepo;
     @Inject protected ProfileRepository _profileRepo;
+    @Inject protected SlingRepository _slingRepo;
 }

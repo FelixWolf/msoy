@@ -39,7 +39,7 @@ import com.threerings.util.MessageBundle;
 import com.threerings.presents.annotation.BlockingThread;
 import com.threerings.presents.dobj.RootDObjectManager;
 
-import com.threerings.underwire.web.data.Event;
+import com.threerings.sling.web.data.Event;
 import com.threerings.web.gwt.ServiceException;
 
 import com.threerings.msoy.data.all.GroupName;

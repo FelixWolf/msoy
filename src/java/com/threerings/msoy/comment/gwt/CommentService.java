@@ -29,7 +29,7 @@ public interface CommentService extends RemoteService
     public static final String REL_PATH = "../../.." + CommentService.ENTRY_POINT;
 
     /** Maximum length allowed for a comment complaint. Note: this must be the same as the maximum
-     * length of {@link com.threerings.underwire.server.persist.EventRecord#subject}, but we cannot
+     * length of {@link com.threerings.sling.server.persist.EventRecord#subject}, but we cannot
      * easily share code here. */
     public static final int MAX_COMPLAINT_LENGTH = 255;
 
