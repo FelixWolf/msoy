@@ -19,6 +19,7 @@ import com.threerings.web.gwt.ServiceException;
 
 import com.threerings.msoy.mail.gwt.ConvMessage;
 import com.threerings.msoy.mail.gwt.Conversation;
+import com.threerings.msoy.mail.gwt.GroupInvitePayload;
 import com.threerings.msoy.mail.gwt.MailPayload;
 import com.threerings.msoy.mail.gwt.MailService;
 import com.threerings.msoy.mail.server.persist.ConvMessageRecord;
@@ -207,8 +208,19 @@ public class MailServlet extends MsoyServiceServlet
         throws ServiceException
     {
         MemberRecord memrec = requireRegisteredUser();
+
+        // the only thing that this is used for is to note that we responded to a group invitation
+        ConversationRecord conrec = _mailRepo.loadConversation(convoId);
+        ConvMessageRecord cmrec = _mailRepo.loadMessage(convoId, sent);
+        if (conrec == null || cmrec == null || cmrec.authorId == memrec.memberId ||
+                conrec.getOtherId(cmrec.authorId) != memrec.memberId ||
+                !isResponse(cmrec.toConvMessage().payload, payload)) {
+            log.warning("Refusing payload update", "who", memrec.who(), "cid", convoId,
+                        "sent", sent, "pay", payload);
+            throw new ServiceException(ServiceCodes.E_ACCESS_DENIED);
+        }
+
         try {
-            // note: we don't validate memberId because this method is legacy and going away
             byte[] state = JSONMarshaller.getMarshaller(payload.getClass()).getStateBytes(payload);
             _mailRepo.updatePayloadState(convoId, sent, state);
 
@@ -276,6 +288,17 @@ public class MailServlet extends MsoyServiceServlet
         _supportLogic.addMessageComplaint(
             memrec.getName(), conrec.getOtherId(memrec.memberId),
             bodyText.toString(), "Conversation: " + reason, Pages.MAIL.makeLink("c", convoId));
+    }
+
+    /**
+     * Returns true if the new payload is the old one, a group invitation, with the note that it has
+     * been responded to. The group has to stay the same as this is what lets one join it.
+     */
+    protected static boolean isResponse (MailPayload opayload, MailPayload npayload)
+    {
+        return opayload instanceof GroupInvitePayload && npayload instanceof GroupInvitePayload &&
+            ((GroupInvitePayload)opayload).groupId == ((GroupInvitePayload)npayload).groupId &&
+            ((GroupInvitePayload)npayload).responded;
     }
 
     /**
