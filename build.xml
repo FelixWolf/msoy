@@ -165,6 +165,8 @@
         <!-- exclude vile snapshot versions that got shipped, blarg -->
         <exclusion groupId="com.threerings" artifactId="narya"/>
         <exclusion groupId="com.threerings" artifactId="vilya"/>
+        <!-- we build this one ourselves -->
+        <exclusion groupId="com.threerings" artifactId="whirled-code"/>
       </dependency>
       <dependency groupId="com.threerings" artifactId="orth-gwt" version="0.9"/>
       <dependency groupId="com.threerings" artifactId="underwire" version="1.0"/>

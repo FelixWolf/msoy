@@ -40,8 +40,7 @@ COPY m2/settings.xml /root/.m2/settings.xml
 
 RUN mkdir -p /root/.m2 && \
     cd /root/ && \
-    jar xf /msoy/artifacts.jar && \
-    rm .m2/repository/com/threerings/whirled-api-parent/1.1-SNAPSHOT/maven-metadata-flexmojos.xml # this is a saved error page
+    jar xf /msoy/artifacts.jar
 
 # Build arguments for deployment type
 ARG DEPLOYMENT=prod
