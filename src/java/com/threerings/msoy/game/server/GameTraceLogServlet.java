@@ -15,6 +15,7 @@ import com.samskivert.io.StreamUtil;
 
 import com.samskivert.servlet.util.CookieUtil;
 
+import com.threerings.msoy.game.server.persist.GameInfoRecord;
 import com.threerings.msoy.game.server.persist.GameTraceLogEnumerationRecord;
 import com.threerings.msoy.game.server.persist.GameTraceLogRecord;
 import com.threerings.msoy.game.server.persist.MsoyGameRepository;
@@ -25,10 +26,7 @@ import com.threerings.msoy.web.server.MemberHelper;
 import static com.threerings.msoy.Log.log;
 
 /**
- * Exports trace logs for server-side game components.
- *
- * TODO: This must be restricted to the developer(s?) of the game. Does that entail reading
- *       the source and listed items and checking against creatorId in those? We'll find out.
+ * Exports trace logs for server-side game components to the creator of the game and to support.
  */
 public class GameTraceLogServlet extends HttpServlet
 {
@@ -64,6 +62,20 @@ public class GameTraceLogServlet extends HttpServlet
                 return;
             }
 
+            // this is the same thing that GameServlet.loadGameLogs() requires
+            GameInfoRecord grec = _mgameRepo.loadGame(gameId);
+            if (grec == null) {
+                rsp.sendError(HttpServletResponse.SC_NOT_FOUND);
+                return;
+            }
+            if (grec.creatorId != member.memberId && !member.isSupport()) {
+                rsp.sendError(HttpServletResponse.SC_FORBIDDEN);
+                return;
+            }
+
+            // games can write anything they like to their logs, so don't let browsers guess
+            rsp.setHeader("X-Content-Type-Options", "nosniff");
+
             String logIdStr = req.getParameter("logId");
             if (logIdStr == null) {
                 enumerateLogs(rsp, gameId);
@@ -97,8 +109,9 @@ public class GameTraceLogServlet extends HttpServlet
             rsp.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
-        rsp.getOutputStream().println(record.logData);
-        StreamUtil.close(rsp.getOutputStream());
+        rsp.setContentType("text/plain; charset=UTF-8");
+        rsp.getWriter().println(record.logData);
+        StreamUtil.close(rsp.getWriter());
     }
 
     protected void enumerateLogs (HttpServletResponse rsp, int gameId)
