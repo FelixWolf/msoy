@@ -946,7 +946,7 @@ public class MoneyLogic
 
         // Ensure the account has the requested amount of bling and that it is currently not
         // requesting a cash out.
-        int blingAmount = amount * 100;
+        int blingAmount = toCentibling(amount, account.bling);
         if (account.bling < blingAmount) {
             throw new InsufficientFundsException(Currency.BLING, account.bling);
         }
@@ -991,8 +991,9 @@ public class MoneyLogic
     public BlingExchangeResult exchangeBlingForBars (int memberId, int blingAmount)
         throws ServiceException
     {
+        int centibling = toCentibling(blingAmount, getAccount(memberId).bling);
         MoneyTransactionRecord deductTx = _repo.deductAndStoreTransaction(
-            memberId, Currency.BLING, blingAmount * 100,
+            memberId, Currency.BLING, centibling,
             TransactionType.SPENT_FOR_EXCHANGE, "m.exchanged_for_bars", null);
         // if that didn't throw an exception, we're good to go.
         dispatchUpdate(deductTx);
@@ -1006,6 +1007,24 @@ public class MoneyLogic
         logAction(UserAction.exchangedCurrency(memberId), accumTx);
 
         return new BlingExchangeResult(accumTx.balance, getBlingInfo(memberId));
+    }
+
+    /**
+     * Converts an amount of bling requested by a member to centibling. The amount comes straight
+     * from the client, so make sure that it can't overflow into something that they can afford.
+     *
+     * @param balance the member's current balance in centibling, for reporting that it's too low.
+     */
+    public static int toCentibling (int bling, int balance)
+        throws ServiceException
+    {
+        if (bling <= 0) {
+            throw new ServiceException(MoneyCodes.E_INTERNAL_ERROR);
+        }
+        if (bling > Integer.MAX_VALUE / 100) {
+            throw new InsufficientFundsException(Currency.BLING, balance);
+        }
+        return bling * 100;
     }
 
     /**
