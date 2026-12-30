@@ -72,10 +72,14 @@ public class MessageUtil
         return buf.toString();
     }
 
+    /**
+     * Creates the code for a box. This is added to messages after they're sanitized, so the name,
+     * which can be anything, is escaped; otherwise it could end the box and add its own HTML.
+     */
     public static String makeBox (String token, HashMediaDesc desc, int size, String name)
     {
         return BOX_START + token + "\t" + HashMediaDesc.hmdToString(desc) + "\t" +
-            size + "\t" + name + BOX_END;
+            size + "\t" + escapeHTML(name) + BOX_END;
     }
 
     protected static List<Segment> parseSegments (String html)
@@ -126,12 +130,26 @@ public class MessageUtil
         return null;
     }
 
-    protected static String escapeHTML (String text)
+    /**
+     * Escapes text for use in HTML or XML.
+     */
+    public static String escapeHTML (String text)
     {
         return text.replaceAll("&", "&amp;")
                    .replaceAll("<", "&lt;")
                    .replaceAll(">", "&gt;")
                    .replaceAll("\"", "&quot;");
+    }
+
+    /**
+     * Reverts {@link #escapeHTML}.
+     */
+    protected static String unescapeHTML (String text)
+    {
+        return text.replaceAll("&quot;", "\"")
+                   .replaceAll("&gt;", ">")
+                   .replaceAll("&lt;", "<")
+                   .replaceAll("&amp;", "&");
     }
 
     protected static abstract class Segment {
@@ -171,7 +189,9 @@ public class MessageUtil
                 msize = MediaDescSize.THUMBNAIL_SIZE;
             }
             this.size = msize;
-            this.name = bits[3];
+            // names in older messages aren't escaped, so we don't rely on it: get the plain name
+            // here and escape it when we need HTML
+            this.name = unescapeHTML(bits[3]);
         }
 
         public void format (StringBuilder buf) {
