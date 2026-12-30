@@ -53,7 +53,6 @@ TitleWindow {
   cornerRadius: 4;
   backgroundColor: #FFFFFF;
   backgroundAlpha: 0.90;
-  backgroundImage: null;
   titleBackgroundSkin: Embed(source="../media/skins/window/sexy_title.png",
           scaleGridTop="8", scaleGridBottom="14",
           scaleGridLeft="8", scaleGridRight="28");
