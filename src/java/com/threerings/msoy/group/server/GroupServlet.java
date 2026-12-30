@@ -592,6 +592,16 @@ public class GroupServlet extends MsoyServiceServlet
             throw new ServiceException(ServiceCodes.E_ACCESS_DENIED);
         }
 
+        // an existing medal has to be one of this group's
+        if (medal.medalId != 0) {
+            MedalRecord omedal = _medalRepo.loadMedal(medal.medalId);
+            if (omedal == null || omedal.groupId != medal.groupId) {
+                log.warning("Attempted to update a medal of another group", "who", mrec.who(),
+                    "medalId", medal.medalId, "groupId", medal.groupId);
+                throw new ServiceException(ServiceCodes.E_ACCESS_DENIED);
+            }
+        }
+
         if (medal.medalId == 0 && _medalRepo.groupContainsMedalName(medal.groupId, medal.name)) {
             log.warning("Attempted to create a medal with a duplicate name");
             throw new ServiceException(GroupCodes.E_GROUP_MEDAL_NAME_IN_USE);
