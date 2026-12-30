@@ -47,6 +47,7 @@ import com.threerings.msoy.party.data.PartyDetail;
 import com.threerings.msoy.party.data.PartyObject;
 import com.threerings.msoy.party.data.PartyPeep;
 import com.threerings.msoy.ui.FloatingPanel;
+import com.threerings.msoy.utils.StyleUtil;
 import com.threerings.msoy.world.client.WorldContext;
 import com.threerings.msoy.world.client.WorldControlBar;
 
@@ -66,20 +67,21 @@ public class PartyDirector extends BasicDirector
      */
     public static function formatStatus (label :UIComponent, status :String, statusType :int) :void
     {
-        var color :uint;
+        var name :String;
         switch (statusType) {
         default:
-            color = 0x22668d;
+            name = "party";
             break;
 
         case PartyCodes.STATUS_TYPE_LOBBY:
-            color = 0x426733;
+            name = "lobby";
             break;
 
         case PartyCodes.STATUS_TYPE_USER:
-            color = 0x666666;
+            name = "user";
             break;
         }
+        const color :uint = StyleUtil.getColor(".partyStatusColors", name);
         label.setStyle("color", color);
         label.setStyle("disabledColor", color);
         Object(label).text = Msgs.PARTY.get("m.status_" + statusType, status);

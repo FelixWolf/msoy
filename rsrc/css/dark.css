@@ -1,0 +1,267 @@
+/**
+ * The dark site theme for the Flash client: black with blue buttons, as it was until October 2009.
+ *
+ * This is compiled into its own SWF, which the client loads if the user chose this theme. It only
+ * contains what differs from msoy.css and world-client.css, the rest still comes from those.
+ */
+
+/* ------------------------------------
+   Overrides of msoy.css
+-------------------------------------*/
+
+Application {
+  backgroundColor: #000000;
+  backgroundGradientColors: #000000, #000000;
+  themeColor: #54a9da;
+
+  /* this cascades to anything in the main window that has no color of its own */
+  color: #ffffff;
+}
+
+TitleWindow {
+  /* no use on black, and Ruffle draws them in white */
+  dropShadowEnabled: false;
+  backgroundColor: #000000;
+  color: #ffffff;
+}
+
+.sexyTabber {
+  borderColor: #ffffff;
+  color: #ffffff;
+}
+
+.sexyTab {
+  borderColor: #ffffff;
+  color: #ffffff;
+  textRollOverColor: #ffffff;
+}
+
+.topPanel {
+  backgroundColor: #000000;
+}
+
+CheckBox, RadioButton {
+  color: #ffffff;
+  textRollOverColor: #ffffff;
+  textSelectedColor: #ffffff;
+}
+
+CheckBox {
+  upIcon: Embed(source="../media/skins/dark/checkbox/checkbox.png");
+  overIcon: Embed(source="../media/skins/dark/checkbox/checkbox_over.png");
+  downIcon: Embed(source="../media/skins/dark/checkbox/checkbox_over.png");
+  selectedUpIcon: Embed(source="../media/skins/dark/checkbox/checkbox_selected.png");
+  selectedOverIcon: Embed(source="../media/skins/dark/checkbox/checkbox_selected.png");
+  selectedDownIcon: Embed(source="../media/skins/dark/checkbox/checkbox_over.png");
+}
+
+VScrollBar, HScrollBar {
+  fillColors: #000000, #000000, #000000, #000000;
+  trackColors: #000000, #000000;
+  themeColor: #000000;
+  borderColor: #000000;
+}
+
+Menu {
+  backgroundImage: Embed(source="../media/skins/dark/menu/background.png",
+    scaleGridTop="3", scaleGridBottom="26", scaleGridLeft="3", scaleGridRight="26");
+  backgroundColor: #000000;
+  backgroundAlpha: 0.6;
+  color: #c2c2c2;
+  disabledColor: #666666;
+  separatorSkin: Embed(source="../media/skins/dark/menu/separator_skin.png");
+  branchIcon: Embed(source="../media/skins/dark/menu/whitearrow.png");
+  checkIcon: Embed(source="../media/skins/tab/checkbox_small_selected.png");
+}
+
+MenuBar {
+  themeColor: #999999;
+}
+
+TabNavigator, TabBar {
+  borderColor: #ffffff;
+}
+
+.menuTitle {
+  disabledColor: #ffffff;
+}
+
+.underLink {
+  color: #ffffff;
+}
+
+/* ------------------------------------
+   Overrides of world-client.css
+-------------------------------------*/
+
+.unselectedRoomTab, .attentionRoomTab {
+  color: #8ba1af;
+  buttonSkin: Embed(source="../media/skins/tab/tab_room_unselected.png",
+    scaleGridTop="3", scaleGridBottom="17", scaleGridLeft="3", scaleGridRight="17");
+}
+
+.unselectedTellTab, .attentionTellTab {
+  color: #b2a696;
+  buttonSkin: Embed(source="../media/skins/tab/tab_tell_unselected.png",
+    scaleGridTop="3", scaleGridBottom="17", scaleGridLeft="3", scaleGridRight="17");
+}
+
+.unselectedGroupTab, .attentionGroupTab {
+  color: #8e969d;
+  buttonSkin: Embed(source="../media/skins/tab/tab_group_unselected.png",
+    scaleGridTop="3", scaleGridBottom="17", scaleGridLeft="3", scaleGridRight="17");
+}
+
+.selectedRoomTab {
+  color: #ffffff;
+  buttonSkin: Embed(source="../media/skins/tab/tab_room_selected.png",
+    scaleGridTop="3", scaleGridBottom="17", scaleGridLeft="3", scaleGridRight="17");
+}
+
+.selectedTellTab {
+  color: #ffffff;
+  buttonSkin: Embed(source="../media/skins/tab/tab_tell_selected.png",
+    scaleGridTop="3", scaleGridBottom="17", scaleGridLeft="3", scaleGridRight="17");
+}
+
+.selectedGroupTab {
+  color: #ffffff;
+  buttonSkin: Embed(source="../media/skins/tab/tab_group_selected.png",
+    scaleGridTop="3", scaleGridBottom="17", scaleGridLeft="3", scaleGridRight="17");
+}
+
+.headerBar {
+  backgroundImage: Embed(source="../media/skins/dark/headerbar/bg.png");
+}
+
+.controlBar {
+  backgroundImage: Embed(source="../media/skins/dark/controlbar/bg.png");
+}
+
+.buttonPalette {
+  backgroundColor: #000000;
+}
+
+.sliderPopup {
+  backgroundSkin: Embed(source="../media/skins/dark/controlbar/slider_background.png",
+          scaleGridTop="1", scaleGridBottom="23",
+          scaleGridLeft="1", scaleGridRight="31");
+}
+
+.locationName {
+  color: #ffffff;
+}
+
+.headerLink {
+  color: #aab5b9;
+}
+
+.lobbyTitle {
+  color: #a1d3ee;
+}
+
+.tableList {
+  alternatingItemColors: #233c50, #000000; /* second color is not used; see TableList code */
+}
+
+.tableSummaryStatus {
+  color: #999999;
+}
+
+.seatsGrid {
+  backgroundColor: #233c50;
+}
+
+.topLevelLabel {
+  color: #ffffff;
+}
+
+.gameChatContainer {
+  backgroundColor: #000000;
+  borderColor: #666666;
+}
+
+.gameListContainer {
+  backgroundColor: #000000;
+}
+
+.noPlaceView {
+  backgroundColor: #000000;
+}
+
+.panelToggle {
+  upSkin: Embed(source="../media/skins/dark/checkbox/panel.png");
+  overSkin: Embed(source="../media/skins/dark/checkbox/panel_over.png");
+  downSkin: Embed(source="../media/skins/dark/checkbox/panel.png");
+  disabledSkin: Embed(source="../media/skins/dark/checkbox/panel_disabled.png");
+  selectedUpSkin: Embed(source="../media/skins/dark/checkbox/panel_selected.png");
+  selectedOverSkin: Embed(source="../media/skins/dark/checkbox/panel_selected_over.png");
+  selectedDownSkin: Embed(source="../media/skins/dark/checkbox/panel_selected.png");
+  selectedDisabledSkin: Embed(source="../media/skins/dark/checkbox/panel_selected.png");
+}
+
+.notificationCanvas {
+  backgroundImage: Embed(source="../media/skins/dark/controlbar/notif_display_background.png",
+                         scaleGridTop="4", scaleGridBottom="15",
+                         scaleGridLeft="4", scaleGridRight="8");
+}
+
+.notificationHistoryDisplay {
+  backgroundColor: #000000;
+}
+
+.notificationHistoryCell {
+  borderColor: #999999;
+}
+
+.playerLabel {
+  color: #ffffff;
+}
+
+.panelBottom {
+  backgroundColor: #185b81;
+}
+
+.sexyTextInput, .statusEdit, .statusEditHover, .partyStatus {
+  color: #568eaf;
+}
+
+/* ------------------------------------
+   Things that were added later, and never had a dark version
+-------------------------------------*/
+
+.placeZoomLabel {
+  color: #ffffff;
+  glowColor: #000000;
+}
+
+.trackOverlay {
+  backgroundColor: #000000;
+  color: #a8cbe8;
+}
+
+/* ------------------------------------
+   Colors used by code, see StyleUtil
+-------------------------------------*/
+
+.emptyPlace {
+  frameColor: #000000;
+}
+
+.notificationColors {
+  system: #ffbbbb;
+  invite: #ffa13d;
+  personal: #40b8d2;
+  buttscratching: #999999;
+  lowest: #777777;
+}
+
+.partyStatusColors {
+  party: #568eaf;
+  lobby: #af8e56;
+  user: #999999;
+}
+
+.playlistTrack {
+  color: #ffffff;
+}

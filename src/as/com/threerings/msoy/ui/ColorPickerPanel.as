@@ -17,6 +17,7 @@ import com.threerings.flex.GridUtil;
 import com.threerings.msoy.client.Msgs;
 import com.threerings.msoy.client.MsoyContext;
 import com.threerings.msoy.client.Prefs;
+import com.threerings.msoy.utils.StyleUtil;
 
 /**
  * A chincy color picker panel. Ideally this would just pop up off of the menu where it is invoked
@@ -40,7 +41,8 @@ public class ColorPickerPanel extends FloatingPanel
         var useCustom :Boolean = Prefs.getUseCustomBackgroundColor();
 
         var picker :ColorPicker = new ColorPicker();
-        picker.selectedColor = Prefs.getCustomBackgroundColor();
+        picker.selectedColor = Prefs.getCustomBackgroundColor(
+            StyleUtil.getColor(".emptyPlace", "frameColor"));
         picker.enabled = useCustom;
 
         var frameGroup :RadioButtonGroup = new RadioButtonGroup();

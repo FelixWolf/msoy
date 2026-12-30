@@ -27,6 +27,7 @@ import com.threerings.msoy.item.data.all.Audio;
 import com.threerings.msoy.room.data.RoomObject;
 import com.threerings.msoy.room.data.Track;
 import com.threerings.msoy.ui.MediaControls;
+import com.threerings.msoy.utils.StyleUtil;
 import com.threerings.msoy.world.client.WorldContext;
 
 public class PlaylistRenderer extends HBox
@@ -125,7 +126,7 @@ public class PlaylistRenderer extends HBox
             _name.setStyle("color", "red");
         } else {
             _name.text = audio.name;
-            _name.setStyle("color", "black");
+            _name.setStyle("color", StyleUtil.getColor(".playlistTrack", "color"));
         }
     }
 

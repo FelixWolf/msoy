@@ -391,6 +391,7 @@ ChatInput {
   textAlign: right;
   delay: 3;
   fade: 1;
+  glowColor: #ffffff;
 }
 
 .roomToolTip {
@@ -889,4 +890,30 @@ ChatInput {
   selectedUpSkin: Embed(source="../media/skins/button/dislike_down.png");
   selectedDownSkin: Embed(source="../media/skins/button/dislike_down.png");
   selectedOverSkin: Embed(source="../media/skins/button/dislike_down.png");
+}
+
+/* ------------------------------------
+   Colors used by code, see StyleUtil. They're here so that dark.css can change them.
+-------------------------------------*/
+
+.emptyPlace {
+  frameColor: #ffffff;
+}
+
+.notificationColors {
+  system: #40b86e;
+  invite: #0d259f;
+  personal: #f17b28;
+  buttscratching: #737373;
+  lowest: #a0a0a0;
+}
+
+.partyStatusColors {
+  party: #22668d;
+  lobby: #426733;
+  user: #666666;
+}
+
+.playlistTrack {
+  color: #000000;
 }

@@ -35,6 +35,7 @@
         import mx.core.UIComponent;
 
         import com.threerings.msoy.client.MsoyParameters;
+        import com.threerings.msoy.client.SiteThemeLoader;
         import com.threerings.msoy.client.UberClient;
 
         /**
@@ -81,7 +82,9 @@
             this.name = "WorldApplication";
             var theThis :Application = this;
             MsoyParameters.init(this, function () :void {
-                UberClient.init(theThis);
+                SiteThemeLoader.load(theThis, function () :void {
+                    UberClient.init(theThis);
+                });
             });
         }
 

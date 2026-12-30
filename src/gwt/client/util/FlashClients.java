@@ -11,9 +11,12 @@ import com.google.gwt.user.client.ui.Widget;
 
 import com.threerings.gwt.ui.WidgetUtil.FlashObject;
 import com.threerings.gwt.ui.WidgetUtil;
+import com.threerings.gwt.util.CookieUtil;
 
 import com.threerings.msoy.data.all.DeploymentConfig;
 import com.threerings.msoy.data.all.UberClientModes;
+import com.threerings.msoy.web.gwt.CookieNames;
+import com.threerings.msoy.web.gwt.SiteTheme;
 
 import client.shell.CShell;
 
@@ -140,9 +143,14 @@ public class FlashClients
             return;
         }
 
+        boolean dark = SiteTheme.DARK == SiteTheme.fromId(CookieUtil.get(CookieNames.SITE_THEME));
+        if (dark) {
+            flashVars += "&siteTheme=" + SiteTheme.DARK.id;
+        }
+
         FlashObject obj = new FlashObject(
             ELEM_ID, clientPath("world-client.swf"), "100%", "100%", flashVars);
-        obj.bgcolor = "#ffffff";
+        obj.bgcolor = dark ? "#000000" : "#ffffff";
 
         Widget embed = WidgetUtil.embedFlashObject(container, WidgetUtil.createDefinition(obj));
         embed.setHeight("100%");

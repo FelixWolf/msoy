@@ -36,6 +36,7 @@ import com.threerings.flex.FlexWrapper;
 import com.threerings.msoy.chat.client.ChatOverlay;
 import com.threerings.msoy.client.Msgs;
 import com.threerings.msoy.client.MsoyContext;
+import com.threerings.msoy.utils.StyleUtil;
 import com.threerings.msoy.utils.TextUtil;
 
 public class MsoyNotificationDisplay extends HBox
@@ -288,13 +289,18 @@ public class MsoyNotificationDisplay extends HBox
 
     protected function getColor (notification :Notification) :uint
     {
+        return StyleUtil.getColor(".notificationColors", getColorName(notification));
+    }
+
+    protected function getColorName (notification :Notification) :String
+    {
         switch (notification.getCategory()) {
-        case Notification.SYSTEM: return 0x40b86e;
-        case Notification.INVITE: return 0x0d259f;
-        case Notification.PERSONAL: return 0xf17b28;
-        case Notification.BUTTSCRATCHING: return 0x737373;
+        case Notification.SYSTEM: return "system";
+        case Notification.INVITE: return "invite";
+        case Notification.PERSONAL: return "personal";
+        case Notification.BUTTSCRATCHING: return "buttscratching";
         case Notification.LOWEST: // fall through to default
-        default: return 0xa0a0a0;
+        default: return "lowest";
         }
     }
 

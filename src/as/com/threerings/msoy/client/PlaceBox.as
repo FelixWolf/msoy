@@ -29,6 +29,7 @@ import com.threerings.flex.FlexUtil;
 
 import com.threerings.msoy.client.MsoyContext;
 import com.threerings.msoy.client.MsoyPlaceView;
+import com.threerings.msoy.utils.StyleUtil;
 
 /**
  * A component that holds our place views and sets up a mask to ensure that the place view does not
@@ -123,16 +124,25 @@ public class PlaceBox extends LayeredContainer
     }
 
     /**
+     * Gets the color used for the frame unless the user or place has another, which depends on the
+     * site theme.
+     */
+    public static function getDefaultFrameColor () :uint
+    {
+        return StyleUtil.getColor(".emptyPlace", "frameColor");
+    }
+
+    /**
      * Gets the background color of the frame, taking into account the user settings.
      */
     public function getFrameBackgroundColor () :uint
     {
         if (Prefs.getUseCustomBackgroundColor()) {
-            return Prefs.getCustomBackgroundColor();
+            return Prefs.getCustomBackgroundColor(getDefaultFrameColor());
         } else if (_msoyPlaceView != null) {
             return _msoyPlaceView.getBackgroundColor();
         } else {
-            return 0xffffff;
+            return getDefaultFrameColor();
         }
     }
 
@@ -349,7 +359,8 @@ public class PlaceBox extends LayeredContainer
         if (_zoomChanged) {
             _zoomChanged = false;
             _zoomLbl = FlexUtil.createLabel(zoomable.translateZoom(), "placeZoomLabel");
-            _zoomLbl.filters = [new GlowFilter(0xffffff, 1, 8, 8, 4)];
+            _zoomLbl.filters = [new GlowFilter(
+                StyleUtil.getColor(".placeZoomLabel", "glowColor"), 1, 8, 8, 4)];
             // TODO: WTF? why do I have to specify the width and height? Grrr
             _zoomLbl.width = LBL_WIDTH;
             _zoomLbl.height = LBL_HEIGHT;

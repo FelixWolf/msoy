@@ -782,13 +782,26 @@
   </target>
 
   <!-- builds our Flash world client -->
-  <target name="asclient" depends="asprepare,-asclient"
+  <target name="asclient" depends="asprepare,-asclient,-asclient-dark"
           description="Builds the Flash world client."/>
   <target name="-asclient">
     <antcall target="ascompile">
       <param name="aspath" value="client/world.mxml"/>
       <param name="swfname" value="world-client"/>
     </antcall>
+  </target>
+
+  <!-- builds the styles of the dark site theme, which our Flash world client loads if needed -->
+  <target name="-asclient-dark">
+    <java jar="${flexsdk.dir}/lib/mxmlc.jar" fork="true" failonerror="true">
+      <arg value="+flexlib=${flexsdk.dir}/frameworks"/>
+      <arg value="-load-config=${deploy.dir}/msoy-config.xml"/>
+      <arg value="-compiler.optimize"/>
+      <arg value="-output"/>
+      <arg value="${deploy.dir}/world-client-dark.swf"/>
+      <arg value="rsrc/css/dark.css"/>
+    </java>
+    <copy file="${deploy.dir}/world-client-dark.swf" todir="pages/clients/${version}"/>
   </target>
 
   <!-- builds our Flash debug client -->
@@ -1201,6 +1214,7 @@
     <!-- if an output went missing (say, due to a clean) forget that we ever built it -->
     <if><not><and>
       <available file="pages/clients/${version}/world-client.swf"/>
+      <available file="pages/clients/${version}/world-client-dark.swf"/>
       <available file="pages/media/MediaStub.swf"/>
       <available file="${deploy.dir}/MsoyThaneClient.abc"/>
     </and></not><then>
@@ -1223,6 +1237,7 @@
         <antcall target="-audioplayer"/>
         <antcall target="-camerabutton"/>
         <antcall target="-uploader"/>
+        <antcall target="-asclient-dark"/>
         <antcall target="mediastub"/>
         <antcall target="embedstub"/>
         <antcall target="mochistub"/>

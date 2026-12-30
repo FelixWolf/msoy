@@ -356,9 +356,12 @@ public class Prefs
         _config.setValue(USE_CUSTOM_BACKGROUND_COLOR, value);
     }
 
-    public static function getCustomBackgroundColor () :uint
+    /**
+     * Returns the background color chosen by the user, or the supplied one if they haven't.
+     */
+    public static function getCustomBackgroundColor (defaultColor :uint) :uint
     {
-        return (_config.getValue(CUSTOM_BACKGROUND_COLOR, 0xffffff) as uint);
+        return (_config.getValue(CUSTOM_BACKGROUND_COLOR, defaultColor) as uint);
     }
 
     public static function setCustomBackgroundColor (value :uint) :void
