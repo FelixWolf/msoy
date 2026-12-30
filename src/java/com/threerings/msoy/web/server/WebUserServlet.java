@@ -156,6 +156,11 @@ public class WebUserServlet extends MsoyServiceServlet
             throw new ServiceException(MsoyAuthCodes.INVALID_EMAIL);
         }
 
+        // make sure that the guest account they want to keep is their own
+        if (info.permaguestId > 0) {
+            requireSelf(info.permaguestId);
+        }
+
         // validate the captcha if appropriate
         if (!StringUtil.isBlank(ServerConfig.recaptchaPrivateKey)) {
             verifyCaptcha(info.captchaChallenge, info.captchaResponse);
@@ -639,6 +644,20 @@ public class WebUserServlet extends MsoyServiceServlet
         }
 
         return new Embedding(app.clientMode, app.appId);
+    }
+
+    /**
+     * Requires that the caller is logged in as the specified member.
+     */
+    protected void requireSelf (int memberId)
+        throws ServiceException
+    {
+        MemberRecord mrec = requireAuthedUser();
+        if (mrec.memberId != memberId) {
+            log.warning("Refusing request for another member's account",
+                "who", mrec.who(), "memberId", memberId);
+            throw new ServiceException(MsoyAuthCodes.ACCESS_DENIED);
+        }
     }
 
     protected void checkClientVersion (String clientVersion, String who)
