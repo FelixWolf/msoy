@@ -5,8 +5,10 @@ package com.threerings.msoy.person.server;
 
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import com.google.common.collect.Lists;
+import com.google.common.collect.Sets;
 import com.google.inject.Inject;
 
 // import octazen.addressbook.AddressBookAuthenticationException;
@@ -24,6 +26,7 @@ import com.threerings.web.gwt.ServiceException;
 
 import com.threerings.msoy.avrg.server.persist.AVRGameRepository;
 import com.threerings.msoy.data.MsoyCodes;
+import com.threerings.msoy.data.all.DeploymentConfig;
 import com.threerings.msoy.data.all.Friendship;
 import com.threerings.msoy.data.all.MemberName;
 import com.threerings.msoy.game.gwt.GameGenre;
@@ -42,6 +45,7 @@ import com.threerings.msoy.server.ServerConfig;
 import com.threerings.msoy.server.persist.MemberCardRecord;
 import com.threerings.msoy.server.persist.MemberRecord;
 import com.threerings.msoy.server.util.MailSender;
+import com.threerings.msoy.server.util.RateLimiter;
 import com.threerings.msoy.spam.server.persist.SpamRepository;
 import com.threerings.msoy.web.gwt.EmailContact;
 import com.threerings.msoy.web.gwt.Invitation;
@@ -120,7 +124,10 @@ public class InviteServlet extends MsoyServiceServlet
         boolean anonymous)
         throws ServiceException
     {
-        MemberRecord mrec = anonymous ? requireAdminUser() : requireAuthedUser();
+        MemberRecord mrec = anonymous ? requireAdminUser() : requireInviter();
+        fromName = cleanLine(fromName, MAX_NAME_LENGTH);
+        subject = cleanLine(subject, MAX_SUBJECT_LENGTH);
+        checkMessage(customMessage);
 
         log.info("Member inviting", "addresses", addresses.size(), "subject", subject);
 
@@ -130,10 +137,14 @@ public class InviteServlet extends MsoyServiceServlet
         List<Invitation> penders = Lists.newArrayList();
         for (int ii = 0; ii < addresses.size(); ii++) {
             EmailContact contact = addresses.get(ii);
-            if (contact.name.equals(contact.email)) {
+            if (contact.name != null && contact.name.equals(contact.email)) {
                 contact.name = null;
             }
+            contact.name = cleanLine(contact.name, MAX_NAME_LENGTH);
             try {
+                if (!anonymous) {
+                    checkInviteLimits(mrec, contact.email);
+                }
                 penders.add(sendInvite(anonymous ? null : mrec, contact.email, contact.name,
                             fromName, subject, customMessage));
             } catch (NameServiceException nse) {
@@ -152,7 +163,16 @@ public class InviteServlet extends MsoyServiceServlet
         List<EmailContact> addresses, int gameId, String from, String url, String customMessage)
         throws ServiceException
     {
-        MemberRecord mrec = requireAuthedUser();
+        MemberRecord mrec = requireInviter();
+        from = cleanLine(from, MAX_NAME_LENGTH);
+        checkMessage(customMessage);
+
+        // the only place we send people is the game on our own site
+        if (url == null || !url.matches(
+                Pattern.quote(DeploymentConfig.serverURL + "friend/") + "[!-~]+")) {
+            log.warning("Refusing game invite with strange URL", "who", mrec.who(), "url", url);
+            throw new ServiceException(MsoyCodes.INTERNAL_ERROR);
+        }
 
         if (GameUtil.isDevelopmentVersion(gameId)) {
             // TODO: this is not really an end-user exception and could arguably be done in the
@@ -173,10 +193,12 @@ public class InviteServlet extends MsoyServiceServlet
         ir.names = new MemberName[addresses.size()];
         for (int ii = 0; ii < addresses.size(); ii++) {
             EmailContact contact = addresses.get(ii);
-            if (contact.name.equals(contact.email)) {
+            if (contact.name != null && contact.name.equals(contact.email)) {
                 contact.name = null;
             }
+            contact.name = cleanLine(contact.name, MAX_NAME_LENGTH);
             try {
+                checkInviteLimits(mrec, contact.email);
                 sendGameInvite(gdr.name, gameId, mrec, contact.email, contact.name, from,
                                url, customMessage);
             } catch (ServiceException se) {
@@ -191,10 +213,13 @@ public class InviteServlet extends MsoyServiceServlet
         String body, String args)
         throws ServiceException
     {
-        MemberRecord mrec = requireAuthedUser();
+        MemberRecord mrec = requireRegisteredUser();
+        // friends are all that the client offers to send these to
+        Set<Integer> friendIds = Sets.newHashSet(recipientIds);
+        friendIds.retainAll(_memberRepo.loadFriendIds(mrec.memberId));
         // send the invitation, respecting mute lists
         GameInvitePayload payload = new GameInvitePayload(args);
-        _mailLogic.startBulkConversation(mrec, recipientIds, subject, body, payload, true);
+        _mailLogic.startBulkConversation(mrec, friendIds, subject, body, payload, true);
         // TODO: this is really not useful, is it?
         // _eventLog.gameInviteSent(gameId, mrec.memberId, recip.memberId + "", "whirled");
     }
@@ -226,6 +251,54 @@ public class InviteServlet extends MsoyServiceServlet
         // resolve to member cards
         return MemberCardRecord.toMemberCards(
             _memberRepo.loadMemberCards(friendIds, 0, count, true));
+    }
+
+    /**
+     * Requires that the caller may send email to other people. The mail is sent in the name of
+     * their address, so they have to have shown that it's theirs.
+     */
+    protected MemberRecord requireInviter ()
+        throws ServiceException
+    {
+        MemberRecord mrec = requireAuthedUser();
+        if (!mrec.isValidated()) {
+            throw new ServiceException(InvitationResults.NOT_VALIDATED);
+        }
+        return mrec;
+    }
+
+    /**
+     * Counts an invitation, whether or not it ends up being sent: the result tells the inviter
+     * whether the address is registered.
+     */
+    protected void checkInviteLimits (MemberRecord inviter, String email)
+        throws ServiceException
+    {
+        if (!_inviterLimit.tryOp(inviter.memberId) ||
+                !_inviteeLimit.tryOp(StringUtil.deNull(email).toLowerCase())) {
+            log.info("Refusing invite, too many sent", "who", inviter.who());
+            throw new ServiceException(InvitationResults.TOO_MANY_INVITES);
+        }
+    }
+
+    protected static void checkMessage (String message)
+        throws ServiceException
+    {
+        if (message != null && message.length() > MAX_MESSAGE_LENGTH) {
+            throw new ServiceException(InvitationResults.MESSAGE_TOO_LONG);
+        }
+    }
+
+    /**
+     * Turns text from the client into something that fits on a single line.
+     */
+    protected static String cleanLine (String text, int maxLength)
+    {
+        if (text == null) {
+            return null;
+        }
+        text = text.replaceAll("[\\p{Cntrl}\\u0085\\u2028\\u2029]+", " ").trim();
+        return (text.length() > maxLength) ? text.substring(0, maxLength) : text;
     }
 
     /**
@@ -355,7 +428,9 @@ public class InviteServlet extends MsoyServiceServlet
         _mailer.sendTemplateEmail(MailSender.By.HUMAN, email, from, "gameInvite", params);
 
         // record the invite and that we sent it
-        _inviteRepo.addGameInvite(email, inviteId);
+        if (invite == null) {
+            _inviteRepo.addGameInvite(email, inviteId);
+        }
         _eventLog.gameInviteSent(gameId, inviter.memberId, email, "email");
     }
 
@@ -380,6 +455,19 @@ public class InviteServlet extends MsoyServiceServlet
     @Inject protected MsoyGameCookieRepository _gameCookieRepo;
     @Inject protected MsoyGameRepository _mgameRepo;
     @Inject protected SpamRepository _spamRepo;
+
+    /** Limits how many people a member can invite. */
+    protected RateLimiter _inviterLimit = new RateLimiter(50, 24L * 60 * 60 * 1000);
+
+    /** Limits how often someone gets invited, regardless of by whom. */
+    protected RateLimiter _inviteeLimit = new RateLimiter(5, 24L * 60 * 60 * 1000);
+
+    /** These match what the client allows, see <code>InviteUtils</code>. */
+    protected static final int MAX_NAME_LENGTH = 80;
+    protected static final int MAX_SUBJECT_LENGTH = 100;
+
+    /** The most that someone can add to an invitation. */
+    protected static final int MAX_MESSAGE_LENGTH = 2000;
 
     protected static final int MAX_WEB_ACCESS_ATTEMPTS = 5;
     protected static final long WEB_ACCESS_CLEAR_INTERVAL = 5L * 60 * 1000;

@@ -37,6 +37,15 @@ public class InvitationResults
     /** The invitee has already been invited by the inviter. */
     public static final String ALREADY_INVITED = "e.already_invited";
 
+    /** The inviter has yet to show that their own email address is theirs. */
+    public static final String NOT_VALIDATED = "e.invite_not_validated";
+
+    /** The inviter or the invitee has had enough invitations for now. */
+    public static final String TOO_MANY_INVITES = "e.too_many_invites";
+
+    /** The message that the inviter added is too long. */
+    public static final String MESSAGE_TOO_LONG = "e.invite_message_too_long";
+
     /** The results for each address sent in the request. */
     public String[] results;
 
