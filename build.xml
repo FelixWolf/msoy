@@ -127,7 +127,12 @@
       </copyfilelist>
       <antcall target="-mavendeps-java"/>
       <antcall target="-mavendeps-as"/>
+      <!-- the above also deleted the libraries we built from projects/whirled-api -->
+      <delete failonerror="false">
+        <fileset dir="${deploy.dir}/stamps" includes="whirled-api-*"/>
+      </delete>
     </ifstale>
+    <antcall target="-whirledapi-java"/>
   </target>
 
   <target name="-mavendeps-java">
@@ -183,8 +188,6 @@
                   version="0.8.1-ooo" type="swc"/>
       <dependency groupId="com.threerings" artifactId="toyboxlib"
                   version="1.0" type="swc"/>
-      <dependency groupId="com.threerings" artifactId="whirledthanelib"
-                  version="1.0" type="swc"/>
       <dependency groupId="com.threerings" artifactId="thane"
                   version="1.0" type="swc"/>
       <dependency groupId="com.threerings" artifactId="naryalib"
@@ -197,9 +200,9 @@
         <!-- exclude vile snapshot versions that got shipped, blarg -->
         <exclusion groupId="com.threerings" artifactId="aspirin"/>
         <exclusion groupId="com.threerings" artifactId="naryalib"/>
+        <!-- we build this one ourselves -->
+        <exclusion groupId="com.threerings" artifactId="whirledlib"/>
       </dependency>
-      <dependency groupId="com.threerings" artifactId="whirledlib"
-                  version="1.1-SNAPSHOT" type="swc"/>
       <dependency groupId="com.threerings" artifactId="aspirin"
                   version="1.10" type="swc"/>
     </artifact:dependencies>
@@ -211,6 +214,87 @@
         <mapper type="regexp" from="(.*)-([^-])+.swc" to="\1.swc"/>
       </chainedmapper>
     </copy>
+  </target>
+
+  <!-- the Whirled API is built from a Git submodule against the same libraries that we use; this
+       part contains the server side of games -->
+  <property name="whirledapi.dir" value="projects/whirled-api"/>
+  <target name="-whirledapi-java" depends="-check-whirledapi">
+    <ifstale stamp="whirled-api-java" inputs="${whirledapi.dir}/core/src build.xml
+                                              ${deploy.dir}/stamps/libraries">
+      <echo>Compiling the Whirled API...</echo>
+      <delete dir="${deploy.dir}/whirled-api"/>
+      <mkdir dir="${deploy.dir}/whirled-api"/>
+      <javac17 srcdir="${whirledapi.dir}/core/src/main/java" destdir="${deploy.dir}/whirled-api"
+               includeAntRuntime="false" debug="on" source="1.8" target="1.8" encoding="UTF-8">
+        <classpath>
+          <fileset dir="${deploy.dir}/lib" includes="*.jar" excludes="whirled-code.jar"/>
+        </classpath>
+      </javac17>
+      <jar destfile="${deploy.dir}/lib/whirled-code.jar" basedir="${deploy.dir}/whirled-api"
+           update="false"/>
+      <!-- javac only looks at sources, so make it recompile against the new library -->
+      <delete dir="${classes.dir}/com"/>
+      <delete dir="${tclasses.dir}/com"/>
+    </ifstale>
+  </target>
+
+  <!-- and this part the API used by avatars, games etc. along with the client side of games -->
+  <target name="-whirledapi-as" depends="-check-whirledapi">
+    <copy file="etc/thane-config.xml.in" tofile="${deploy.dir}/thane-config.xml">
+      <filterset>
+        <filter token="flex_sdk_dir" value="${flexsdk.dir}"/>
+      </filterset>
+    </copy>
+    <ifstale stamp="whirled-api-as" inputs="${whirledapi.dir}/aslib/src ${whirledapi.dir}/thanelib/src
+                                            build.xml etc/thane-config.xml.in =${flexsdk.dir}
+                                            ${deploy.dir}/stamps/libraries">
+      <echo>Compiling the Whirled ActionScript API...</echo>
+      <!-- everything we compile against is external, so that it isn't included in the library -->
+      <java jar="${flexsdk.dir}/lib/compc.jar" fork="true" failonerror="true">
+        <arg value="+flexlib=${flexsdk.dir}/frameworks"/>
+        <arg value="-target-player=10.0.0"/>
+        <arg value="-compiler.debug"/>
+        <arg value="-compiler.show-actionscript-warnings=false"/>
+        <arg value="-compiler.library-path="/>
+        <arg value="-compiler.external-library-path+=${flexsdk.dir}/frameworks/libs"/>
+        <arg value="-compiler.external-library-path+=${flexsdk.dir}/frameworks/locale/en_US"/>
+        <arg value="-compiler.external-library-path+=${deploy.dir}/lib/aspirin.swc"/>
+        <arg value="-compiler.external-library-path+=${deploy.dir}/lib/naryalib.swc"/>
+        <arg value="-compiler.external-library-path+=${deploy.dir}/lib/nenyalib.swc"/>
+        <arg value="-compiler.external-library-path+=${deploy.dir}/lib/vilyalib.swc"/>
+        <arg value="-compiler.external-library-path+=${deploy.dir}/lib/signals.swc"/>
+        <arg value="-compiler.external-library-path+=${deploy.dir}/lib/zip.swc"/>
+        <arg value="-compiler.source-path=${whirledapi.dir}/aslib/src/main/as"/>
+        <arg value="-include-sources=${whirledapi.dir}/aslib/src/main/as"/>
+        <arg value="-output"/>
+        <arg value="${deploy.dir}/lib/whirledlib.swc"/>
+      </java>
+      <java jar="${flexsdk.dir}/lib/compc.jar" fork="true" failonerror="true">
+        <arg value="-load-config"/>
+        <arg value="${deploy.dir}/thane-config.xml"/>
+        <arg value="-compiler.external-library-path"/>
+        <arg value="${deploy.dir}/lib/thane.swc"/>
+        <arg value="${deploy.dir}/lib/aspirin.swc"/>
+        <arg value="${deploy.dir}/lib/naryalib.swc"/>
+        <arg value="${deploy.dir}/lib/nenyalib.swc"/>
+        <arg value="${deploy.dir}/lib/vilyalib.swc"/>
+        <arg value="${deploy.dir}/lib/signals.swc"/>
+        <arg value="${deploy.dir}/lib/whirledlib.swc"/>
+        <arg value="-compiler.source-path=${whirledapi.dir}/thanelib/src/main/as"/>
+        <arg value="-include-classes"/>
+        <arg value="com.whirled.thane.HttpUserCode"/>
+        <arg value="com.whirled.thane.HttpUserCodeLoader"/>
+        <arg value="-output"/>
+        <arg value="${deploy.dir}/lib/whirledthanelib.swc"/>
+      </java>
+    </ifstale>
+  </target>
+
+  <target name="-check-whirledapi">
+    <available property="have.whirledapi" file="${whirledapi.dir}/core/src/main/java"/>
+    <fail unless="have.whirledapi"
+          message="Please run 'git submodule update --init projects/whirled-api' first."/>
   </target>
 
   <!-- declare our classpath -->
@@ -471,7 +555,7 @@
   </target>
 
   <!-- prepares to build our Flash client -->
-  <target name="asprepare" depends="prepare">
+  <target name="asprepare" depends="prepare,buildtool,-whirledapi-as">
     <echo message="The Flex SDK is in ${flexsdk.dir}."/>
 
     <mkdir dir="pages/clients/${version}"/>
@@ -989,6 +1073,7 @@
                                    projects/whirledmap/rsrc projects/whirledmap/build.xml
                                    build.xml build/etc/build-support.xml etc/thane-config.xml.in
                                    ${deploy.dir}/msoy-config.xml ${deploy.dir}/stamps/libraries
+                                   ${deploy.dir}/stamps/whirled-api-as
                                    =${version} =${dev_deployment} =${flexsdk.dir}">
       <parallel threadCount="4" failonany="true">
         <!-- longest first -->

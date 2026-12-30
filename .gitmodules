@@ -7,3 +7,6 @@
 [submodule "projects/ruffle"]
 	path = projects/ruffle
 	url = git@github.com:FelixWolf/ruffle.git
+[submodule "projects/whirled-api"]
+	path = projects/whirled-api
+	url = git@github.com:FelixWolf/whirled-api.git

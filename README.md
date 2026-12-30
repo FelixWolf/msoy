@@ -59,6 +59,15 @@ once:
 git submodule update --init projects/narya
 ```
 
+### Whirled API
+
+The API that avatars, furniture and games are written against, and the code that runs those games, is
+in a submodule. It's built along with the rest, so you need it for every build:
+
+```
+git submodule update --init projects/whirled-api
+```
+
 ### Ruffle
 
 The Flash content runs in [Ruffle], in a patched version that keeps user-made avatars, furniture and
