@@ -21,6 +21,7 @@ import com.threerings.msoy.data.all.DeploymentConfig;
  * Non-optional parameters:
  *   gameId - The id of the game to serve
  *   aff    - The id of the affiliate for whom this page is being generated.
+ * Both have to be numbers.
  */
 public class GameFrameServlet extends HttpServlet
 {
@@ -28,11 +29,23 @@ public class GameFrameServlet extends HttpServlet
     protected void doGet (HttpServletRequest req, HttpServletResponse rsp)
         throws IOException
     {
+        // these end up in the page as they are, so don't take anything but numbers
+        int gameId, affiliateId;
+        try {
+            gameId = Integer.parseInt(req.getParameter("gameId"));
+            affiliateId = Integer.parseInt(req.getParameter("aff"));
+        } catch (NumberFormatException nfe) {
+            rsp.sendError(HttpServletResponse.SC_BAD_REQUEST);
+            return;
+        }
+
+        rsp.setContentType("text/html; charset=UTF-8");
+        rsp.setHeader("X-Content-Type-Options", "nosniff");
         PrintWriter writer = rsp.getWriter();
         try {
             writer.print(MessageFormat.format(BODY,
                 DeploymentConfig.serverURL, DeploymentConfig.version,
-                req.getParameter("gameId"), req.getParameter("aff")));
+                String.valueOf(gameId), String.valueOf(affiliateId)));
             writer.flush();
         } finally {
             StreamUtil.close(writer);
