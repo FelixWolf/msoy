@@ -23,6 +23,7 @@ import com.threerings.msoy.data.MsoyAuthCodes;
 import com.threerings.msoy.data.all.MemberMailUtil;
 import com.threerings.msoy.server.persist.MsoyOOOUserRepository;
 import com.threerings.msoy.server.util.PasswordHasher;
+import com.threerings.msoy.server.util.RateLimiter;
 import com.threerings.msoy.server.util.SecureTokens;
 import com.threerings.msoy.underwire.server.SupportLogic;
 
@@ -125,12 +126,24 @@ public class OOOAuthenticationDomain
     {
         OOOUser user = requireUser(accountName, false);
         _authrep.changePassword(user.userId, newPassword);
+        // whoever was guessing the old one shouldn't keep them from using this one
+        _logonLimit.clear(accountName.toLowerCase());
     }
 
     // from interface AuthenticationDomain
     public Account authenticateAccount (String accountName, String password)
         throws ServiceException
     {
+        // Don't let people guess passwords endlessly. This happens before we look at the password as
+        // many attempts can be made at once, and also for accounts that don't exist as this would
+        // otherwise tell which ones do. Guests have no password, so there's nothing to guess.
+        boolean limited = (PASSWORD_BYPASS != password) && !MemberMailUtil.isPermaguest(accountName);
+        String limitKey = accountName.toLowerCase();
+        if (limited && !_logonLimit.tryOp(limitKey)) {
+            log.info("Refusing logon, too many failed attempts", "accountName", accountName);
+            throw new ServiceException(MsoyAuthCodes.TOO_MANY_LOGONS);
+        }
+
         OOOUser user;
         try {
             user = requireUser(accountName, true);
@@ -147,6 +160,9 @@ public class OOOAuthenticationDomain
         // from hacking their credentials and passing the contents of the constant.
         if (PASSWORD_BYPASS != password && !checkPassword(user.email, user.password, password)) {
             throw new ServiceException(MsoyAuthCodes.INVALID_LOGON);
+        }
+        if (limited) {
+            _logonLimit.clear(limitKey);
         }
 
         // create and return an account record
@@ -291,6 +307,10 @@ public class OOOAuthenticationDomain
             }
         }
     }
+
+    /** Limits how many times in a row one can get the password of an account wrong. This is shared by
+     * everything that takes a password. */
+    protected static RateLimiter _logonLimit = new RateLimiter(20, 15 * 60 * 1000L);
 
     /** The hash of something random. */
     protected static final String DUMMY_HASH = PasswordHasher.hash(SecureTokens.generate());
