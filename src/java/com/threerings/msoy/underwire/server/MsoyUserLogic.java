@@ -69,7 +69,7 @@ public class MsoyUserLogic extends SupportUserLogic
             return caller;
 
         } catch (Exception e) {
-            log.warning("Failed to load caller [tok=" + authtok + "].", e);
+            log.warning("Failed to load caller.", e);
             throw new UnderwireException("m.internal_error");
         }
     }

@@ -100,7 +100,7 @@ public class FacebookCallbackServlet extends HttpServlet
             String token = FrameParam.TOKEN.get(req);
             if (session == null || canvas == null || token == null) {
                 throw new ServiceException("Swizzle parameters not found [" +
-                    session + ", " + canvas + ", " + token + "]?");
+                    ((session == null) ? "no session" : "session") + ", " + canvas + ", " + token + "]?");
             }
 
             // double check the session
@@ -108,7 +108,7 @@ public class FacebookCallbackServlet extends HttpServlet
                 throw new ServiceException("We're a swizzlin' an invalid session, yeehaw");
             }
 
-            log.info("Swizzling", "session", session, "token", token, "canvas", canvas);
+            log.info("Swizzling", "token", token, "canvas", canvas);
 
             // IE won't give the cookie back on the third request without this
             MsoyHttpServer.addPrivacyHeader(rsp);
@@ -182,7 +182,7 @@ public class FacebookCallbackServlet extends HttpServlet
         }
 
         // otherwise redirect the top frame back to this page with the already-processed tokens
-        log.info("Initiating swizzle", "session", session, "token", token,
+        log.info("Initiating swizzle", "token", token,
             "canvas", info.fb.canvasName);
 
         MsoyHttpServer.sendTopRedirect(rsp, addAffiliate(SharedNaviUtil.buildRequest(

@@ -57,7 +57,7 @@ public class FacebookCreds extends ExternalCreds
     @Override // from Object
     public String toString ()
     {
-        return getSite() + "[uid=" + uid + ", accessToken=" + accessToken +
-            ", signedRequest=" + signedRequest + "]";
+        // this ends up in our logs, so leave out the secrets
+        return getSite() + "[uid=" + uid + "]";
     }
 }

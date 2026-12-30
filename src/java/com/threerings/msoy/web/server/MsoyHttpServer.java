@@ -234,15 +234,22 @@ public class MsoyHttpServer extends PulseHttpServer
         }
     }
 
+    /**
+     * Logs the names of the request's parameters, and their values on development servers. The
+     * values can include things that let one log in, which don't belong in a log.
+     */
     public static void dumpParameters (HttpServletRequest req)
     {
         for (String pname : ParameterUtil.getParameterNames(req)) {
             for (String value : req.getParameterValues(pname)) {
-                log.info("  param " + pname + " -> " + value);
+                log.info("  param " + pname + " -> " + loggable(value));
             }
         }
     }
 
+    /**
+     * Logs the request's cookies, see {@link #dumpParameters}.
+     */
     public static void dumpCookies (HttpServletRequest req)
     {
         if (req.getCookies() == null) {
@@ -250,10 +257,13 @@ public class MsoyHttpServer extends PulseHttpServer
             return;
         }
         for (Cookie cookie : req.getCookies()) {
-            log.info("  cookie " + cookie.getName() + " -> " + cookie.getValue());
+            log.info("  cookie " + cookie.getName() + " -> " + loggable(cookie.getValue()));
         }
     }
 
+    /**
+     * Logs the request's headers, see {@link #dumpParameters}.
+     */
     public static void dumpHeaders (HttpServletRequest req)
     {
         Enumeration<String> names = req.getHeaderNames();
@@ -266,9 +276,14 @@ public class MsoyHttpServer extends PulseHttpServer
             Enumeration<String> values = req.getHeaders(name);
             while (values.hasMoreElements()) {
                 String value = values.nextElement();
-                log.info("  header " + name + " -> " + value);
+                log.info("  header " + name + " -> " + loggable(value));
             }
         }
+    }
+
+    protected static String loggable (String value)
+    {
+        return DeploymentConfig.devDeployment ? value : "(" + value.length() + " characters)";
     }
 
     @Inject protected Injector _injector;

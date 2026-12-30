@@ -31,7 +31,7 @@ public class WorldCredentials extends MsoyCredentials
     protected void toString (StringBuilder buf)
     {
         super.toString(buf);
-        buf.append(", password=").append(_password);
+        buf.append(", password=").append((_password == null) ? "null" : "(hidden)");
         buf.append(", ident=").append(ident);
         buf.append(", featuredPlaceView=").append(featuredPlaceView);
     }

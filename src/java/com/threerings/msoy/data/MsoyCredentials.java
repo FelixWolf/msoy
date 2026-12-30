@@ -48,7 +48,8 @@ public class MsoyCredentials extends Credentials
     @ActionScript(name="toStringBuf")
     protected void toString (StringBuilder buf)
     {
-        buf.append(", token=").append(sessionToken);
+        // these end up in our logs, where secrets have no business
+        buf.append(", token=").append((sessionToken == null) ? "null" : "(hidden)");
         buf.append(", visitorId=").append(visitorId);
         buf.append(", affiliateId=").append(affiliateId);
         buf.append(", vector=").append(vector);

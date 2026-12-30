@@ -256,7 +256,7 @@ public class WebUserServlet extends MsoyServiceServlet
         String clientVersion, String authtok, int expireDays, int appId)
         throws ServiceException
     {
-        checkClientVersion(clientVersion, authtok);
+        checkClientVersion(clientVersion, "existing session");
 
         // refresh the token associated with their authentication session
         try {
@@ -279,7 +279,7 @@ public class WebUserServlet extends MsoyServiceServlet
             return data;
 
         } catch (Exception e) {
-            log.warning("Failed to validate session", "tok", authtok, e);
+            log.warning("Failed to validate session", e);
             throw new ServiceException(MsoyAuthCodes.SERVER_UNAVAILABLE);
         }
     }
