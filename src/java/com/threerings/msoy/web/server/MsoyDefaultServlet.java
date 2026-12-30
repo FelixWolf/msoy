@@ -83,6 +83,13 @@ public class MsoyDefaultServlet extends DefaultServlet
             rsp.addHeader("Access-Control-Allow-Origin", "*");
         }
 
+        // the clients of a development build are always at the same URL, and the version check when
+        // logging on can't tell them apart either, so have browsers ask us whether theirs is still
+        // current; otherwise an old client may call the wrong methods of services that changed
+        if (uri.startsWith("/clients/" + UNPACKAGED_VERSION + "/")) {
+            rsp.setHeader("Cache-Control", "no-cache");
+        }
+
         if ("/index.html".equals(uri)) {
             doPreMainPageGet(req, rsp);
         }
@@ -137,6 +144,9 @@ public class MsoyDefaultServlet extends DefaultServlet
             }
         }
     }
+
+    /** The version of builds that aren't packaged, see "version" in build.xml. */
+    protected static final String UNPACKAGED_VERSION = "0";
 
     // dependencies
     @Inject protected ABTestLogic _testLogic;
