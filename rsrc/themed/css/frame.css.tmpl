@@ -219,6 +219,107 @@
   padding-left: 8px;
 }
 
+#if ($useSiteTheme)
+/* ------------------------------------
+   SITE THEME
+   Outside of group themes, the look of the header comes from the variables defined by the user's
+   choice of gwt-light.css or gwt-dark.css (in pages/css).
+-------------------------------------*/
+
+.standardPage {
+  background: var(--frame-background);
+}
+
+.frameHeaderLogo {
+  background-image: var(--frame-logo);
+}
+
+.frameHeaderNavi .NaviButton {
+  width: var(--navi-width);
+  padding-top: var(--navi-padding-top);
+  color: var(--navi-color);
+}
+
+.frameHeaderNavi .NaviButton .actionLabel {
+  height: var(--navi-label-height);
+  text-indent: var(--navi-label-indent);
+  overflow: hidden;
+}
+
+.frameHeaderNavi .NaviButtonSelected {
+  color: var(--navi-selected-color);
+}
+
+/* a theme may define an image for each tab, or just one that they all share */
+#foreach ($tab in ["me", "stuff", "games", "rooms", "groups", "shop"])
+.frameHeaderNavi .NaviButton.${tab} {
+  background-image: var(--navi-${tab}, var(--navi-button));
+}
+.frameHeaderNavi .NaviButton.${tab}:hover {
+  background-image: var(--navi-${tab}-over, var(--navi-button));
+}
+.frameHeaderNavi .NaviButton.NaviButtonSelected.${tab} {
+  background-image: var(--navi-${tab}-selected, var(--navi-button-selected));
+}
+#end
+
+.frameHeaderStatus {
+  background: var(--status-background);
+}
+
+.frameHeaderStatus .Button {
+  font-size: var(--logon-font-size);
+}
+
+.frameHeaderStatus .LogonButton {
+  background-image: var(--logon-button);
+  background-size: var(--logon-button-size);
+  width: var(--logon-button-width);
+}
+
+.frameHeaderStatus .SignupButton {
+  background-image: var(--signup-button);
+  background-size: var(--logon-button-size);
+  width: var(--signup-button-width);
+}
+
+.statusPanel .TopBoxLinks {
+  background: var(--status-links-background);
+}
+
+.statusPanel .TopBoxLinks, .statusPanel .TopBoxLinks a {
+  color: var(--status-links-color);
+}
+
+.statusPanel .TopBoxLinks .Spacer {
+  color: var(--status-spacer-color);
+}
+
+.statusPanel .Levels {
+  color: var(--status-levels-color);
+}
+
+.statusPanel .Levels .BuyBars a {
+  color: var(--status-buy-bars-color);
+}
+
+.pageTitle {
+  background: var(--title-background);
+}
+
+.pageTitle .Title {
+  color: var(--title-color);
+}
+
+.pageTitle .SubNavi, .pageTitle .SubNavi a {
+  color: var(--title-links-color);
+}
+
+.framedTitle {
+  background: var(--framed-title-background);
+}
+#end
+
 /** Some adjustments when we're running in a framed layout. */
 .framedTitle {
   width: 100%;

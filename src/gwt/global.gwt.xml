@@ -33,6 +33,8 @@
 
   <stylesheet src="/themed/css/global.css?themeId=0"/>
   <stylesheet src="gwt.css"/>
+  <!-- redirects to gwt-light.css or gwt-dark.css, depending on the user's choice -->
+  <stylesheet src="/gwt-theme.css"/>
 
   <!-- Standard implementations of href attribute -->
   <replace-with class="client.ui.impl.HrefImpl">

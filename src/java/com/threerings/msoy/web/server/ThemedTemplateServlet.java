@@ -13,6 +13,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 import com.google.common.collect.ImmutableMap;
+import com.google.common.collect.Maps;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 
@@ -55,9 +56,12 @@ public class ThemedTemplateServlet extends HttpServlet
             .put("statusLevelsCol", cssColor(theme.statusLevelsColor))
             .put("backgroundColor", cssColor(theme.backgroundColor))
             .put("titleBackgroundColor", cssColor(theme.titleBackgroundColor))
+            // the user's choice of site theme only applies outside of group themes
+            .put("useSiteTheme", themeRec == null)
             .build();
 
-        VelocityContext ctx = new VelocityContext(configuration);
+        // templates need to be able to set variables (#foreach does), so give them a mutable copy
+        VelocityContext ctx = new VelocityContext(Maps.newHashMap(configuration));
 
         try {
             PrintWriter pout = new PrintWriter(rsp.getOutputStream());

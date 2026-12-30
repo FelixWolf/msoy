@@ -1,0 +1,59 @@
+/**
+ * The dark site theme: black with blue buttons, as Whirled looked until October 2009.
+ *
+ * Site themes consist of variables, which are used by rsrc/themed/css/frame.css.tmpl. Any variable
+ * added here must also be added to gwt-light.css, except for the images of individual tabs, which are
+ * used instead of --navi-button and --navi-button-selected.
+ */
+
+:root {
+  --frame-background: #000000;
+  --frame-logo: url(/images/header/dark/header_logo.png);
+
+  /* navigation tabs; the images include the text, so the labels are moved out of view */
+  --navi-me: url(/images/header/dark/navi_me.png);
+  --navi-me-over: url(/images/header/dark/navi_me_over.png);
+  --navi-me-selected: url(/images/header/dark/navi_me_selected.png);
+  --navi-stuff: url(/images/header/dark/navi_stuff.png);
+  --navi-stuff-over: url(/images/header/dark/navi_stuff_over.png);
+  --navi-stuff-selected: url(/images/header/dark/navi_stuff_selected.png);
+  --navi-games: url(/images/header/dark/navi_games.png);
+  --navi-games-over: url(/images/header/dark/navi_games_over.png);
+  --navi-games-selected: url(/images/header/dark/navi_games_selected.png);
+  --navi-rooms: url(/images/header/dark/navi_rooms.png);
+  --navi-rooms-over: url(/images/header/dark/navi_rooms_over.png);
+  --navi-rooms-selected: url(/images/header/dark/navi_rooms_selected.png);
+  --navi-groups: url(/images/header/dark/navi_groups.png);
+  --navi-groups-over: url(/images/header/dark/navi_groups_over.png);
+  --navi-groups-selected: url(/images/header/dark/navi_groups_selected.png);
+  --navi-shop: url(/images/header/dark/navi_shop.png);
+  --navi-shop-over: url(/images/header/dark/navi_shop_over.png);
+  --navi-shop-selected: url(/images/header/dark/navi_shop_selected.png);
+  --navi-width: 77px;
+  --navi-padding-top: 0;
+  --navi-label-height: 32px;
+  --navi-label-indent: -1000px;
+  --navi-color: #ffffff;
+  --navi-selected-color: #ffffff;
+
+  /* links, coins, bars and level at the top right */
+  --status-background: #000000 url(/images/header/header_right.png) no-repeat right;
+  --status-links-background: url(/images/header/status_bg_middle.png) repeat-x top;
+  --status-links-color: #a8cbe8;
+  --status-spacer-color: #4378a6;
+  --status-levels-color: #aab5b9;
+  --status-buy-bars-color: #f3a613;
+  /* scaled down, as they must fit beside the tabs, which used to be further to the left */
+  --logon-font-size: 20px;
+  --logon-button-size: 100% auto;
+  --logon-button: url(/images/header/dark/logon_button.png);
+  --logon-button-width: 90px;
+  --signup-button: url(/images/header/dark/signup_button.png);
+  --signup-button-width: 110px;
+
+  /* title bar above the page content */
+  --title-background: #000000 url(/images/header/dark/titlebar.png) no-repeat bottom left;
+  --title-color: rgba(255, 255, 255, 0.6);
+  --title-links-color: #ffffff;
+  --framed-title-background: #3581b2;
+}

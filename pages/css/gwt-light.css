@@ -1,0 +1,42 @@
+/**
+ * The light site theme: white with light blue highlights. This is the default.
+ *
+ * Site themes consist of variables, which are used by rsrc/themed/css/frame.css.tmpl. Any variable
+ * added here must also be added to gwt-dark.css, except for --navi-button and --navi-button-selected,
+ * as that has an image for each tab.
+ */
+
+:root {
+  --frame-background: #ffffff;
+  --frame-logo: url(/images/header/header_logo.png);
+
+  /* navigation tabs */
+  --navi-button: url(/images/header/navi_button_bg.png);
+  --navi-button-selected: url(/images/header/navi_button_selected_bg.png);
+  --navi-width: 71px;
+  --navi-padding-top: 10px;
+  --navi-label-height: auto;
+  --navi-label-indent: 0;
+  --navi-color: #216ca3;
+  --navi-selected-color: #ffffff;
+
+  /* links, coins, bars and level at the top right */
+  --status-background: #ffffff;
+  --status-links-background: none;
+  --status-links-color: #216ca3;
+  --status-spacer-color: #c0c0c0;
+  --status-levels-color: #474b4d;
+  --status-buy-bars-color: #99690c;
+  --logon-font-size: 24px;
+  --logon-button-size: auto;
+  --logon-button: url(/images/header/logon_button.png);
+  --logon-button-width: 104px;
+  --signup-button: url(/images/header/signup_button.png);
+  --signup-button-width: 130px;
+
+  /* title bar above the page content */
+  --title-background: #8dc5e9;
+  --title-color: #4287ac;
+  --title-links-color: #ffffff;
+  --framed-title-background: #8dc5e9;
+}

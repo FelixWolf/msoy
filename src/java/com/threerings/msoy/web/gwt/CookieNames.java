@@ -26,4 +26,7 @@ public class CookieNames
 
     /** A session cookie that lets the GWT client know it should supply a real entry vector. */
     public static final String NEED_GWT_VECTOR = "gwtvec";
+
+    /** Holds the id of the {@link SiteTheme} chosen by the user. */
+    public static final String SITE_THEME = "theme";
 }

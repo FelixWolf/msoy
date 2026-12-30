@@ -17,6 +17,7 @@ import com.google.gwt.user.client.ui.CheckBox;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.HTML;
 import com.google.gwt.user.client.ui.HasAlignment;
+import com.google.gwt.user.client.ui.ListBox;
 import com.google.gwt.user.client.ui.PasswordTextBox;
 import com.google.gwt.user.client.ui.RadioButton;
 import com.google.gwt.user.client.ui.TextBox;
@@ -27,14 +28,17 @@ import com.threerings.orth.data.MediaDescSize;
 
 import com.threerings.gwt.ui.EnterClickAdapter;
 import com.threerings.gwt.ui.SmartTable;
+import com.threerings.gwt.util.CookieUtil;
 
 import com.threerings.msoy.data.all.CharityInfo;
 import com.threerings.msoy.data.all.DeploymentConfig;
 import com.threerings.msoy.data.all.MemberName;
 import com.threerings.msoy.web.gwt.AccountInfo;
+import com.threerings.msoy.web.gwt.CookieNames;
 import com.threerings.msoy.web.gwt.ExternalSiteId;
 import com.threerings.msoy.web.gwt.FacebookCreds;
 import com.threerings.msoy.web.gwt.Pages;
+import com.threerings.msoy.web.gwt.SiteTheme;
 import com.threerings.msoy.web.gwt.WebUserService;
 import com.threerings.msoy.web.gwt.WebUserServiceAsync;
 
@@ -85,6 +89,7 @@ public class EditAccountPanel extends FlowPanel
         add(new TongueBox(null, makePermanameSection()));
         add(new TongueBox(_msgs.editEmailHeader(), makeChangeEmailSection()));
         add(new TongueBox(_msgs.editMailPrefsHeader(), makeMailPrefsSection()));
+        add(new TongueBox(_msgs.editThemeHeader(), makeThemeSection()));
         add(new TongueBox(_msgs.editMatureHeader(), makeMatureContentSection()));
         add(new TongueBox(_msgs.editRealNameHeader(), makeRealNameSection()));
         add(new TongueBox(_msgs.editPasswordHeader(), makeChangePasswordSection()));
@@ -199,6 +204,48 @@ public class EditAccountPanel extends FlowPanel
         table.setWidget(++row, 1, _upmailprefs);
         return table;
     }
+
+    protected Widget makeThemeSection ()
+    {
+        SmartTable table = new SmartTable(0, 10);
+        final SiteTheme current = SiteTheme.fromId(CookieUtil.get(CookieNames.SITE_THEME));
+        final ListBox themes = new ListBox();
+        for (SiteTheme theme : SiteTheme.values()) {
+            themes.addItem(getThemeName(theme), theme.id);
+        }
+        themes.setSelectedIndex(current.ordinal());
+
+        table.setText(0, 0, _msgs.editTheme(), 1, "rightLabel");
+        table.setWidget(0, 1, themes);
+        table.getFlexCellFormatter().setWidth(0, 1, "10px");
+        table.setWidget(0, 2, new Button(_cmsgs.update(), new ClickHandler() {
+            public void onClick (ClickEvent event) {
+                SiteTheme theme = SiteTheme.values()[themes.getSelectedIndex()];
+                if (theme != current) {
+                    CookieUtil.set("/", THEME_COOKIE_DAYS, CookieNames.SITE_THEME, theme.id, null);
+                    reloadFrame();
+                }
+            }
+        }));
+        table.setHTML(1, 1, _msgs.editThemeTip(), 2, "Tip");
+        return table;
+    }
+
+    protected static String getThemeName (SiteTheme theme)
+    {
+        switch (theme) {
+        case DARK: return _msgs.editThemeDark();
+        default: return _msgs.editThemeLight();
+        }
+    }
+
+    /**
+     * Reloads all of Whirled, not just the page we're on. We're in an iframe inside the main frame,
+     * which may itself be inside some other site's page, so this can't use the topmost window.
+     */
+    protected static native void reloadFrame () /*-{
+        $wnd.parent.location.reload();
+    }-*/;
 
     protected Widget makeMatureContentSection ()
     {
@@ -588,6 +635,9 @@ public class EditAccountPanel extends FlowPanel
         _revalidate;
 
     protected FBConnect _fbconnect = new FBConnect();
+
+    /** How long to remember the chosen theme. */
+    protected static final int THEME_COOKIE_DAYS = 365;
 
     protected static final String CHARITY_RADIO_GROUP = "selectCharity";
     protected static final String FBCON_IMG = "/images/account/fbconnect.png";
