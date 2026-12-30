@@ -1,9 +1,10 @@
 /**
  * The dark site theme: black with blue buttons, as Whirled looked until October 2009.
  *
- * Site themes consist of variables, which are used by rsrc/themed/css/frame.css.tmpl. Any variable
- * added here must also be added to gwt-light.css, except for the images of individual tabs, which are
- * used instead of --navi-button and --navi-button-selected.
+ * Site themes consist of variables, which are used by rsrc/themed/css/frame.css.tmpl and
+ * src/gwt/public/global/gwt.css. Any variable added here must also be added to gwt-light.css,
+ * except for the images of individual tabs, which are used instead of --navi-button and
+ * --navi-button-selected.
  */
 
 :root {
@@ -56,4 +57,8 @@
   --title-color: rgba(255, 255, 255, 0.6);
   --title-links-color: #ffffff;
   --framed-title-background: #3581b2;
+
+  /* progress bar shown while Ruffle loads */
+  --flash-loading-bar: #3581b2;
+  --flash-loading-bar-background: #233c50;
 }

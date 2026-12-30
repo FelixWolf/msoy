@@ -6,6 +6,20 @@ img, embed, applet, object {
   display: block; /* no descender padding thanks */
 }
 
+/**
+ * Show our logo instead of Ruffle's while it loads. Ruffle provides these variables for its splash
+ * screen, except for its colors, which it doesn't document. The logo is part of the background: it's
+ * above the spinner and progress bar in the center, and shrinks if there's little space.
+ */
+ruffle-object, ruffle-embed {
+  --logo-display: none;
+  --splash-screen-background: var(--frame-background, #ffffff)
+    url(/images/logo_NEW.png) no-repeat
+    center max(0%, calc(50% - 100px)) / auto min(190px, 42%);
+  --ruffle-orange: var(--flash-loading-bar, #3581b2);
+  --ruffle-blue-dark: var(--flash-loading-bar-background, #d4f0ff);
+}
+
 /** Make GWT display some sensible defaults. */
 .gwt-TabBar .gwt-TabBarItem {
   border: 1px solid;

@@ -1,9 +1,9 @@
 /**
  * The light site theme: white with light blue highlights. This is the default.
  *
- * Site themes consist of variables, which are used by rsrc/themed/css/frame.css.tmpl. Any variable
- * added here must also be added to gwt-dark.css, except for --navi-button and --navi-button-selected,
- * as that has an image for each tab.
+ * Site themes consist of variables, which are used by rsrc/themed/css/frame.css.tmpl and
+ * src/gwt/public/global/gwt.css. Any variable added here must also be added to gwt-dark.css,
+ * except for --navi-button and --navi-button-selected, as that has an image for each tab.
  */
 
 :root {
@@ -39,4 +39,8 @@
   --title-color: #4287ac;
   --title-links-color: #ffffff;
   --framed-title-background: #8dc5e9;
+
+  /* progress bar shown while Ruffle loads */
+  --flash-loading-bar: #3581b2;
+  --flash-loading-bar-background: #d4f0ff;
 }
