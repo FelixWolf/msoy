@@ -85,6 +85,7 @@ import com.threerings.msoy.server.persist.MemberWarningRecord;
 import com.threerings.msoy.server.persist.MsoyOOOUserRepository;
 import com.threerings.msoy.server.util.MailSender.By;
 import com.threerings.msoy.server.util.MailSender;
+import com.threerings.msoy.server.util.RateLimiter;
 import com.threerings.msoy.web.gwt.AccountInfo;
 import com.threerings.msoy.web.gwt.BannedException;
 import com.threerings.msoy.web.gwt.CaptchaException;
@@ -349,14 +350,18 @@ public class WebUserServlet extends MsoyServiceServlet
     public void sendForgotPasswordEmail (String email)
         throws ServiceException
     {
-        String code = _accountLogic.generatePasswordResetCode(email);
-        if (code == null) {
-            throw new ServiceException(MsoyAuthCodes.NO_SUCH_USER);
+        // anyone can ask for this, so don't let them fill up someone's inbox
+        if (!_resetLimit.tryOp(email.toLowerCase())) {
+            log.info("Refusing to send more password reset emails", "email", email);
+            return;
         }
 
-        MemberRecord mrec = _memberRepo.loadMember(email);
+        // don't tell the caller which addresses are registered
+        String code = _accountLogic.generatePasswordResetCode(email);
+        MemberRecord mrec = (code == null) ? null : _memberRepo.loadMember(email);
         if (mrec == null) {
-            throw new ServiceException(MsoyAuthCodes.NO_SUCH_USER);
+            log.info("Password reset requested for unknown address", "email", email);
+            return;
         }
 
         // create and send a forgot password email
@@ -371,6 +376,7 @@ public class WebUserServlet extends MsoyServiceServlet
         throws ServiceException
     {
         MemberRecord mrec = requireAuthedUser();
+        checkMailLimit(mrec); // this sends mail to the new address
         _accountLogic.updateAccountName(mrec, newEmail);
     }
 
@@ -526,6 +532,7 @@ public class WebUserServlet extends MsoyServiceServlet
         if (mrec.isValidated()) {
             throw new ServiceException("e.already_validated");
         }
+        checkMailLimit(mrec);
         _accountLogic.sendValidationEmail(mrec);
     }
 
@@ -579,6 +586,7 @@ public class WebUserServlet extends MsoyServiceServlet
             _memberLogic.deleteMembers(Collections.singletonList(mrec.memberId));
 
         } else {
+            checkMailLimit(mrec);
             _mailer.sendTemplateEmail(By.HUMAN, mrec.accountName, ServerConfig.getFromAddress(),
                 "deleteAccount", "name", mrec.name, "code", generateDeleteSecret(mrec),
                 "server_url", DeploymentConfig.serverURL);
@@ -657,6 +665,18 @@ public class WebUserServlet extends MsoyServiceServlet
             log.warning("Refusing request for another member's account",
                 "who", mrec.who(), "memberId", memberId);
             throw new ServiceException(MsoyAuthCodes.ACCESS_DENIED);
+        }
+    }
+
+    /**
+     * Counts an email that we're about to send at the request of the supplied member.
+     */
+    protected void checkMailLimit (MemberRecord mrec)
+        throws ServiceException
+    {
+        if (!_mailLimit.tryOp(mrec.memberId)) {
+            log.info("Refusing to send more account emails", "who", mrec.who());
+            throw new ServiceException("e.too_many_mails");
         }
     }
 
@@ -844,6 +864,12 @@ public class WebUserServlet extends MsoyServiceServlet
     @Inject protected ServerMessages _serverMsgs;
     @Inject protected StatLogic _statLogic;
     @Inject protected ThemeLogic _themeLogic;
+
+    /** Limits how many password reset emails an address gets. */
+    protected RateLimiter _resetLimit = new RateLimiter(3, 60 * 60 * 1000L);
+
+    /** Limits how many other emails about their account a member can have us send. */
+    protected RateLimiter _mailLimit = new RateLimiter(10, 24L * 60 * 60 * 1000);
 
     protected static final int TOP_THEMES = 6;
 }
