@@ -139,18 +139,6 @@
 
     <dependency>
       <groupId>com.threerings</groupId>
-      <artifactId>database-utils</artifactId>
-      <version>1.0</version>
-      <exclusions>
-        <exclusion>
-          <groupId>*</groupId>
-          <artifactId>*</artifactId>
-        </exclusion>
-      </exclusions>
-    </dependency>
-
-    <dependency>
-      <groupId>com.threerings</groupId>
       <artifactId>gwt-utils</artifactId>
       <version>1.9-SNAPSHOT</version>
       <exclusions>

@@ -12,8 +12,6 @@ import com.samskivert.util.StringUtil;
 import com.samskivert.jdbc.ConnectionProvider;
 import com.samskivert.jdbc.StaticConnectionProvider;
 
-import com.threerings.util.PostgresUtil;
-
 /**
  * Repository related utility methods.
  */
@@ -38,6 +36,6 @@ public class RepositoryUtil
             return new StaticConnectionProvider(config.getSubProperties("db"));
         }
         // otherwise do things using a postgres pooled data source
-        return PostgresUtil.createPoolingProvider(config, "msoy");
+        return new PostgresConnectionProvider(config, "msoy");
     }
 }

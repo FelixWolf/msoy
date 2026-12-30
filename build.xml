@@ -111,9 +111,12 @@
 
   <!-- fetches our library dependencies -->
   <property name="gwt.version" value="2.6.1"/>
-  <target name="mavendeps" depends="prepare,buildtool">
+  <property name="narya.src" value="projects/narya/core/src/main/java"/>
+  <target name="mavendeps" depends="prepare,buildtool,-check-narya,-check-thane">
     <ifstale stamp="libraries"
-             inputs="pom.xml build.xml build/etc/build-support.xml artifacts.jar lib">
+             inputs="pom.xml build.xml build/etc/build-support.xml artifacts.jar lib
+                     ${narya.src}/com/threerings/admin/web ${narya.src}/com/threerings/web
+                     projects/thane/bin/thane.swc">
       <!-- start afresh, so that libraries we no longer use do not linger on the classpath -->
       <delete>
         <fileset dir="${deploy.dir}/lib" includes="*.jar,*.swc"/>
@@ -160,7 +163,6 @@
       <dependency groupId="com.rabbitmq" artifactId="amqp-client" version="1.5.5"/>
 
       <dependency groupId="com.threerings" artifactId="narya" version="1.8"/>
-      <dependency groupId="com.threerings" artifactId="narya-gwt" version="1.8"/>
       <dependency groupId="com.threerings" artifactId="orth" version="0.9">
         <!-- exclude vile snapshot versions that got shipped, blarg -->
         <exclusion groupId="com.threerings" artifactId="narya"/>
@@ -169,7 +171,10 @@
         <exclusion groupId="com.threerings" artifactId="whirled-code"/>
       </dependency>
       <dependency groupId="com.threerings" artifactId="orth-gwt" version="0.9"/>
-      <dependency groupId="com.threerings" artifactId="underwire" version="1.0"/>
+      <dependency groupId="com.threerings" artifactId="underwire" version="1.0">
+        <!-- only its server side needs this -->
+        <exclusion groupId="com.threerings" artifactId="threerings"/>
+      </dependency>
       <dependency groupId="com.threerings" artifactId="underwire-gwt" version="1.0"/>
       <dependency groupId="com.threerings" artifactId="gwt-utils" version="1.9-SNAPSHOT"/>
       <dependency groupId="com.google.guava" artifactId="guava-gwt" version="18.0"/>
@@ -180,6 +185,13 @@
       <fileset refid="build.fileset"/>
       <mapper type="flatten"/>
     </copy>
+
+    <!-- the parts of Narya that are used by our web pages; GWT compiles these from source -->
+    <jar destfile="${deploy.dir}/build/narya-gwt.jar" basedir="${narya.src}" update="false">
+      <include name="com/threerings/admin/web/**"/>
+      <include name="com/threerings/web/**"/>
+      <exclude name="**/server/**"/>
+    </jar>
   </target>
 
   <target name="-mavendeps-as">
@@ -187,15 +199,14 @@
     <artifact:dependencies filesetId="aslib.fileset">
       <remoteRepository id="ooo-public" url="https://raw.githubusercontent.com/threerings/maven-repo/refs/heads/master/repository"/>
       <dependency groupId="org.osflash" artifactId="signals"
-                  version="0.8.1-ooo" type="swc"/>
-      <dependency groupId="com.threerings" artifactId="toyboxlib"
-                  version="1.0" type="swc"/>
-      <dependency groupId="com.threerings" artifactId="thane"
-                  version="1.0" type="swc"/>
+                  version="0.8.1-varargs" type="swc"/>
       <dependency groupId="com.threerings" artifactId="naryalib"
                   version="1.9" type="swc"/>
       <dependency groupId="com.threerings" artifactId="vilyalib"
-                  version="1.1" type="swc"/>
+                  version="1.1" type="swc">
+        <!-- neither we nor the parts of the libraries that we use need this -->
+        <exclusion groupId="flexlib" artifactId="flexlib-bin"/>
+      </dependency>
       <dependency groupId="nochump" artifactId="zip" version="1.0" type="swc"/>
       <dependency groupId="com.threerings" artifactId="orthlib"
                   version="0.9" type="swc">
@@ -204,6 +215,7 @@
         <exclusion groupId="com.threerings" artifactId="naryalib"/>
         <!-- we build this one ourselves -->
         <exclusion groupId="com.threerings" artifactId="whirledlib"/>
+        <exclusion groupId="flexlib" artifactId="flexlib-bin"/>
       </dependency>
       <dependency groupId="com.threerings" artifactId="aspirin"
                   version="1.10" type="swc"/>
@@ -212,10 +224,22 @@
       <fileset refid="aslib.fileset"/>
       <chainedmapper>
         <mapper type="flatten"/>
-        <mapper type="regexp" from="(.+?)(-(SNAPSHOT|ooo))?.swc" to="\1.swc"/>
+        <mapper type="regexp" from="(.+?)(-(SNAPSHOT|ooo|varargs))?.swc" to="\1.swc"/>
         <mapper type="regexp" from="(.*)-([^-])+.swc" to="\1.swc"/>
       </chainedmapper>
     </copy>
+    <copy file="projects/thane/bin/thane.swc" todir="${deploy.dir}/lib"/>
+  </target>
+
+  <target name="-check-narya">
+    <available property="have.narya" file="${narya.src}"/>
+    <fail unless="have.narya"
+          message="Please run 'git submodule update --init projects/narya' first."/>
+  </target>
+  <target name="-check-thane">
+    <available property="have.thane" file="projects/thane/bin/thane.swc"/>
+    <fail unless="have.thane"
+          message="Please run 'git submodule update --init projects/thane' first."/>
   </target>
 
   <!-- the Whirled API is built from a Git submodule against the same libraries that we use; this
@@ -428,9 +452,6 @@
   <!-- builds and defines our various presents ant tasks; narya-tools isn't in any Maven repository,
        so we compile it from the Git submodule, which should match the version of Narya in pom.xml -->
   <target name="toolprep" depends="prepare,mavendeps">
-    <available property="have.narya" file="projects/narya/tools/src/main/java"/>
-    <fail unless="have.narya"
-          message="Please run 'git submodule update --init projects/narya' first."/>
     <artifact:dependencies pathId="javassist.classpath">
       <dependency groupId="org.javassist" artifactId="javassist" version="3.18.2-GA"/>
     </artifact:dependencies>
@@ -624,9 +645,7 @@
       <arg value="-compiler.library-path+=${deploy.dir}/lib/zip.swc"/>
       <arg value="-compiler.library-path+=${deploy.dir}/lib/whirledlib.swc"/>
       <arg value="-compiler.library-path+=${deploy.dir}/lib/orthlib.swc"/>
-      <arg value="-compiler.library-path+=${deploy.dir}/lib/toyboxlib.swc"/>
       <arg value="-compiler.library-path+=${deploy.dir}/lib/as3corelib.swc"/>
-      <arg value="-compiler.library-path+=${deploy.dir}/lib/flexlib-bin.swc"/>
       <arg value="-compiler.library-path+=${deploy.dir}/lib/tweener.swc"/>
       <arg value="-compiler.library-path+=${deploy.dir}/lib/KongregateAPI.swc"/>
       <arg value="-compiler.library-path+=${deploy.dir}/lib/signals.swc"/>

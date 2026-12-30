@@ -52,21 +52,21 @@ Default target: compile
 
 If you change an invocation service, distributed object or streamable class, regenerate the code
 that's derived from it with `ant genservice`, `ant genreceiver`, `ant gendobj` or
-`ant genstreamable`. The tools for that are built from the Narya submodule, which you have to fetch
-once:
+`ant genstreamable`.
+
+### Submodules
+
+Some of what we need is in Git submodules, which you have to fetch before you can build anything:
 
 ```
-git submodule update --init projects/narya
+git submodule update --init projects/whirled-api projects/narya projects/thane
 ```
 
-### Whirled API
-
-The API that avatars, furniture and games are written against, and the code that runs those games, is
-in a submodule. It's built along with the rest, so you need it for every build:
-
-```
-git submodule update --init projects/whirled-api
-```
+* `whirled-api` is the API that avatars, furniture and games are written against, and the code that
+  runs those games.
+* `narya` is the networking library. We get most of it from Maven, but build its web interface and the
+  tools that generate code from here.
+* `thane` runs the server side code of games.
 
 ### Ruffle
 
