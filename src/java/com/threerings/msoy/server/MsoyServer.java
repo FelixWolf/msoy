@@ -155,6 +155,8 @@ public class MsoyServer extends MsoyBaseServer
             bind(SiteIdentifier.class).toInstance(new IndiscriminateSiteIdentifier());
             bind(MessageManager.class).to(ServerMessages.class);
             bind(Config.class).toInstance(new Config("sling", new Properties()));
+            // scheduler dependencies
+            bind(CronLogic.class).to(MsoyCronLogic.class);
             // Messaging dependencies
             bind(MessageConnection.class).toInstance(createAMQPConnection());
         }

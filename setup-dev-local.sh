@@ -40,11 +40,6 @@ if [ ! -f "$HOME/.m2/repository/org/eclipse/jetty/jetty-parent/17/jetty-parent-1
     rm /tmp/jetty-parent-17.pom
 fi
 
-# Pre-bundled dependencies with custom groupIds (not on Central) -- cheap to
-# re-extract into ~/.m2 every run, keeps it in sync with artifacts.jar.
-mkdir -p "$HOME/.m2"
-(cd "$HOME" && jar xf "$REPO_ROOT/artifacts.jar")
-
 # Flex SDK, kept at the repo-root path build.properties already expects.
 if [ ! -d "$REPO_ROOT/flex3/frameworks" ]; then
     echo "Fetching Flex SDK..."

@@ -13,3 +13,9 @@
 [submodule "projects/sling"]
 	path = projects/sling
 	url = git@github.com:FelixWolf/sling.git
+[submodule "projects/orth"]
+	path = projects/orth
+	url = git@github.com:FelixWolf/orth.git
+[submodule "projects/gwt-utils"]
+	path = projects/gwt-utils
+	url = git@github.com:FelixWolf/gwt-utils.git

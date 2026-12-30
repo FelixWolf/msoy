@@ -112,9 +112,10 @@
   <!-- fetches our library dependencies -->
   <property name="gwt.version" value="2.6.1"/>
   <property name="narya.src" value="projects/narya/core/src/main/java"/>
-  <target name="mavendeps" depends="prepare,buildtool,-check-narya,-check-thane,-check-sling">
+  <target name="mavendeps" depends="prepare,buildtool,-check-narya,-check-thane,-check-gwt-utils,-check-orth,
+                                   -check-sling">
     <ifstale stamp="libraries"
-             inputs="pom.xml build.xml build/etc/build-support.xml artifacts.jar lib
+             inputs="pom.xml build.xml build/etc/build-support.xml lib
                      ${narya.src}/com/threerings/admin/web ${narya.src}/com/threerings/web
                      projects/thane/bin/thane.swc">
       <!-- start afresh, so that libraries we no longer use do not linger on the classpath -->
@@ -130,12 +131,14 @@
       </copyfilelist>
       <antcall target="-mavendeps-java"/>
       <antcall target="-mavendeps-as"/>
-      <!-- the above also deleted the libraries we built from projects/whirled-api and sling -->
+      <!-- the above also deleted the libraries we built from our submodules -->
       <delete failonerror="false">
-        <fileset dir="${deploy.dir}/stamps" includes="whirled-api-*,sling"/>
+        <fileset dir="${deploy.dir}/stamps" includes="whirled-api-*,gwt-utils,orth,sling"/>
       </delete>
     </ifstale>
     <antcall target="-whirledapi-java"/>
+    <antcall target="-gwtutils"/>
+    <antcall target="-orth"/>
     <antcall target="-sling"/>
   </target>
 
@@ -148,13 +151,6 @@
       <arg value="-DincludeScope=test"/>
       <arg value="-DoutputDirectory=${basedir}/${deploy.dir}/lib"/>
     </exec>
-    <!-- this contains an old copy of ooo-user, which we get from Maven Central -->
-    <move file="${deploy.dir}/lib/threerings-1.1.jar" tofile="${deploy.dir}/threerings-all.jar"/>
-    <jar destfile="${deploy.dir}/lib/threerings-1.1.jar" update="false">
-      <zipfileset src="${deploy.dir}/threerings-all.jar"
-                  excludes="META-INF/**,com/threerings/user/**,com/threerings/servlet/*,com/threerings/servlet/persist/**"/>
-    </jar>
-    <delete file="${deploy.dir}/threerings-all.jar"/>
 
     <!-- these libraries we only need to build -->
     <artifact:dependencies filesetId="build.fileset">
@@ -171,15 +167,6 @@
       <dependency groupId="com.rabbitmq" artifactId="amqp-client" version="1.5.5"/>
 
       <dependency groupId="com.threerings" artifactId="narya" version="1.8"/>
-      <dependency groupId="com.threerings" artifactId="orth" version="0.9">
-        <!-- exclude vile snapshot versions that got shipped, blarg -->
-        <exclusion groupId="com.threerings" artifactId="narya"/>
-        <exclusion groupId="com.threerings" artifactId="vilya"/>
-        <!-- we build this one ourselves -->
-        <exclusion groupId="com.threerings" artifactId="whirled-code"/>
-      </dependency>
-      <dependency groupId="com.threerings" artifactId="orth-gwt" version="0.9"/>
-      <dependency groupId="com.threerings" artifactId="gwt-utils" version="1.9-SNAPSHOT"/>
       <dependency groupId="com.google.guava" artifactId="guava-gwt" version="18.0"/>
       <!-- findbugs needed for a guava-gwt problem: may not be required in the future -->
       <dependency groupId="net.sourceforge.findbugs" artifactId="jsr305" version="1.3.2"/>
@@ -198,40 +185,12 @@
   </target>
 
   <target name="-mavendeps-as">
-    <!-- these libraries we need for building actionscript -->
-    <artifact:dependencies filesetId="aslib.fileset">
-      <remoteRepository id="central" url="https://repo1.maven.org/maven2"/>
-      <remoteRepository id="ooo-public" url="https://raw.githubusercontent.com/threerings/maven-repo/refs/heads/master/repository"/>
-      <dependency groupId="org.osflash" artifactId="signals"
-                  version="0.8.1-varargs" type="swc"/>
-      <dependency groupId="com.threerings" artifactId="naryalib"
-                  version="1.9" type="swc"/>
-      <dependency groupId="com.threerings" artifactId="vilyalib"
-                  version="1.1" type="swc">
-        <!-- neither we nor the parts of the libraries that we use need this -->
-        <exclusion groupId="flexlib" artifactId="flexlib-bin"/>
-      </dependency>
-      <dependency groupId="nochump" artifactId="zip" version="1.0" type="swc"/>
-      <dependency groupId="com.threerings" artifactId="orthlib"
-                  version="0.9" type="swc">
-        <!-- exclude vile snapshot versions that got shipped, blarg -->
-        <exclusion groupId="com.threerings" artifactId="aspirin"/>
-        <exclusion groupId="com.threerings" artifactId="naryalib"/>
-        <!-- we build this one ourselves -->
-        <exclusion groupId="com.threerings" artifactId="whirledlib"/>
-        <exclusion groupId="flexlib" artifactId="flexlib-bin"/>
-      </dependency>
-      <dependency groupId="com.threerings" artifactId="aspirin"
-                  version="1.10" type="swc"/>
-    </artifact:dependencies>
-    <copy todir="${deploy.dir}/lib">
-      <fileset refid="aslib.fileset"/>
-      <chainedmapper>
-        <mapper type="flatten"/>
-        <mapper type="regexp" from="(.+?)(-(SNAPSHOT|ooo|varargs))?.swc" to="\1.swc"/>
-        <mapper type="regexp" from="(.*)-([^-])+.swc" to="\1.swc"/>
-      </chainedmapper>
-    </copy>
+    <!-- the libraries we need for building actionscript were fetched along with the Java ones, and
+         we refer to them without their version -->
+    <move todir="${deploy.dir}/lib">
+      <fileset dir="${deploy.dir}/lib" includes="*.swc" excludes="tweener.swc,KongregateAPI.swc"/>
+      <mapper type="regexp" from="^(.+?)-r?[0-9][0-9.]*(-varargs)?\.swc$$" to="\1.swc"/>
+    </move>
     <copy file="projects/thane/bin/thane.swc" todir="${deploy.dir}/lib"/>
   </target>
 
@@ -250,6 +209,102 @@
     <available property="have.sling" file="${sling.dir}/src/main/java"/>
     <fail unless="have.sling"
           message="Please run 'git submodule update --init projects/sling' first."/>
+  </target>
+
+  <target name="-check-gwt-utils">
+    <available property="have.gwt-utils" file="${gwtutils.dir}/src/main/java"/>
+    <fail unless="have.gwt-utils"
+          message="Please run 'git submodule update --init projects/gwt-utils' first."/>
+  </target>
+
+  <target name="-check-orth">
+    <available property="have.orth" file="${orth.dir}/src/main/java"/>
+    <fail unless="have.orth"
+          message="Please run 'git submodule update --init projects/orth' first."/>
+  </target>
+
+  <!-- widgets and tools for our web pages; GWT compiles these from the source in the library -->
+  <property name="gwtutils.dir" value="projects/gwt-utils"/>
+  <target name="-gwtutils">
+    <ifstale stamp="gwt-utils" inputs="${gwtutils.dir}/src/main build.xml
+                                       ${deploy.dir}/stamps/libraries">
+      <echo>Compiling GWT Utils...</echo>
+      <delete dir="${deploy.dir}/gwt-utils"/>
+      <delete dir="${deploy.dir}/gwt-utils-src"/>
+      <mkdir dir="${deploy.dir}/gwt-utils"/>
+      <!-- it uses one of its own tools to create the classes for its messages -->
+      <copy todir="${deploy.dir}/gwt-utils-src">
+        <fileset dir="${gwtutils.dir}/src/main/java"/>
+      </copy>
+      <artifact:dependencies pathId="gwt-dev.classpath">
+        <remoteRepository id="central" url="https://repo1.maven.org/maven2"/>
+        <dependency groupId="com.google.gwt" artifactId="gwt-dev" version="${gwt.version}"/>
+      </artifact:dependencies>
+      <path id="gwtutils.classpath">
+        <fileset dir="${deploy.dir}/build" includes="*.jar" excludes="gwt-utils*.jar"/>
+        <fileset dir="${deploy.dir}/lib" includes="samskivert-*.jar"/>
+        <pathelement path="${java.class.path}"/>
+      </path>
+      <javac17 srcdir="${deploy.dir}/gwt-utils-src" destdir="${deploy.dir}/gwt-utils"
+               includeAntRuntime="false" debug="on" source="1.8" target="1.8" encoding="UTF-8">
+        <include name="com/threerings/gwt/tools/**"/>
+        <classpath refid="gwtutils.classpath"/>
+      </javac17>
+      <taskdef name="i18nsync-gwtutils" classname="com.threerings.gwt.tools.I18nSyncTask">
+        <classpath>
+          <pathelement location="${deploy.dir}/gwt-utils"/>
+          <path refid="gwtutils.classpath"/>
+        </classpath>
+      </taskdef>
+      <i18nsync-gwtutils srcdir="${deploy.dir}/gwt-utils-src">
+        <fileset dir="${deploy.dir}/gwt-utils-src" includes="**/*Messages.properties"/>
+      </i18nsync-gwtutils>
+      <javac17 srcdir="${deploy.dir}/gwt-utils-src" destdir="${deploy.dir}/gwt-utils"
+               includeAntRuntime="false" debug="on" source="1.8" target="1.8" encoding="UTF-8">
+        <classpath>
+          <path refid="gwtutils.classpath"/>
+          <path refid="gwt-dev.classpath"/>
+        </classpath>
+      </javac17>
+      <jar destfile="${deploy.dir}/lib/gwt-utils.jar" update="false">
+        <fileset dir="${deploy.dir}/gwt-utils"/>
+        <fileset dir="${deploy.dir}/gwt-utils-src"
+                 excludes="com/threerings/gwt/rebind/**,com/threerings/gwt/tools/**"/>
+      </jar>
+      <copy file="${deploy.dir}/lib/gwt-utils.jar" todir="${deploy.dir}/build"/>
+    </ifstale>
+  </target>
+
+  <!-- our Flash clients take what they need from Orth's source; this is what the server and our web
+       pages need -->
+  <property name="orth.dir" value="projects/orth"/>
+  <target name="-orth">
+    <ifstale stamp="orth" inputs="${orth.dir}/src/main/java build.xml ${deploy.dir}/stamps/libraries">
+      <echo>Compiling Orth...</echo>
+      <delete dir="${deploy.dir}/orth"/>
+      <mkdir dir="${deploy.dir}/orth"/>
+      <javac17 srcdir="${orth.dir}/src/main/java" destdir="${deploy.dir}/orth"
+               includeAntRuntime="false" debug="on" source="1.8" target="1.8" encoding="UTF-8">
+        <!-- we don't use this, and it was made for a much older Narya -->
+        <exclude name="com/threerings/orth/aether/**"/>
+        <classpath>
+          <fileset dir="${deploy.dir}/lib" includes="*.jar" excludes="orth.jar"/>
+          <fileset dir="${deploy.dir}/build" includes="gwt-user-*.jar"/>
+        </classpath>
+      </javac17>
+      <jar destfile="${deploy.dir}/lib/orth.jar" basedir="${deploy.dir}/orth" update="false"/>
+      <jar destfile="${deploy.dir}/build/orth-gwt.jar" update="false">
+        <fileset dir="${orth.dir}/src/main/java">
+          <include name="com/threerings/orth/data/MediaDesc*.java"/>
+          <include name="com/threerings/orth/data/OrthName*.java"/>
+          <include name="com/threerings/orth/scene/data/EntityIdent.java"/>
+        </fileset>
+        <fileset dir="${orth.dir}/src/main/resources" includes="com/threerings/orth/*.gwt.xml"/>
+      </jar>
+      <!-- javac only looks at sources, so make it recompile against the new library -->
+      <delete dir="${classes.dir}/com"/>
+      <delete dir="${tclasses.dir}/com"/>
+    </ifstale>
   </target>
 
   <!-- the support system is built from a Git submodule: a library for the server, and the source
@@ -703,7 +758,7 @@
       <arg value="-compiler.library-path+=${deploy.dir}/lib/vilyalib.swc"/>
       <arg value="-compiler.library-path+=${deploy.dir}/lib/zip.swc"/>
       <arg value="-compiler.library-path+=${deploy.dir}/lib/whirledlib.swc"/>
-      <arg value="-compiler.library-path+=${deploy.dir}/lib/orthlib.swc"/>
+      <arg value="-compiler.source-path+=projects/orth/src/main/as"/>
       <arg value="-compiler.library-path+=${deploy.dir}/lib/as3corelib.swc"/>
       <arg value="-compiler.library-path+=${deploy.dir}/lib/tweener.swc"/>
       <arg value="-compiler.library-path+=${deploy.dir}/lib/KongregateAPI.swc"/>
@@ -778,6 +833,7 @@
       <arg value="-compiler.source-path"/>
       <arg value="src/thane"/>
       <arg value="src/as"/>
+      <arg value="projects/orth/src/main/as"/>
       <arg value="-include-sources=src/thane/Reference.as"/>
     </java>
 
@@ -1150,7 +1206,7 @@
     </and></not><then>
       <delete file="${deploy.dir}/stamps/flash"/>
     </then></if>
-    <ifstale stamp="flash" inputs="src/as src/thane rsrc projects/whirledmap/src
+    <ifstale stamp="flash" inputs="src/as src/thane rsrc projects/orth/src/main/as projects/whirledmap/src
                                    projects/whirledmap/rsrc projects/whirledmap/build.xml
                                    build.xml build/etc/build-support.xml etc/thane-config.xml.in
                                    ${deploy.dir}/msoy-config.xml ${deploy.dir}/stamps/libraries

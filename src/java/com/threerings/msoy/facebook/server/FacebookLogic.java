@@ -24,7 +24,6 @@ import com.restfb.types.User;
 
 import com.google.common.base.Function;
 import com.google.common.base.Preconditions;
-import com.google.common.base.Predicate;
 import com.google.common.collect.Collections2;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
@@ -39,8 +38,6 @@ import com.samskivert.util.StringUtil;
 import com.samskivert.util.Tuple;
 
 import com.threerings.cron.server.CronLogic;
-import com.threerings.facebook.FQL;
-import com.threerings.facebook.FQLQuery;
 import com.threerings.web.gwt.ServiceException;
 
 import com.threerings.msoy.admin.server.RuntimeConfig;
@@ -353,13 +350,6 @@ public class FacebookLogic
     protected ExternalSiteId _defaultSite = ExternalSiteId.facebookApp(1);
     protected boolean _shutdown;
 
-    protected static final Function<ExternalMapRecord, FQL.Exp> MAPREC_TO_UID_EXP =
-        new Function<ExternalMapRecord, FQL.Exp>() {
-        public FQL.Exp apply (ExternalMapRecord exRec) {
-            return FQL.unquoted(exRec.externalId);
-        }
-    };
-
     protected static final Function<ExternalMapRecord, Long> MAPREC_TO_UID =
         new Function<ExternalMapRecord, Long>() {
         public Long apply (ExternalMapRecord exRec) {
@@ -373,17 +363,6 @@ public class FacebookLogic
             return exrec.memberId;
         }
     };
-
-    protected static final Predicate<FQLQuery.Record> APP_USER_FILTER =
-        new Predicate<FQLQuery.Record>() {
-        public boolean apply (FQLQuery.Record result) {
-            return result.getField(IS_APP_USER).equals("1");
-        }
-    };
-
-    protected static final FQL.Field UID = new FQL.Field("uid");
-    protected static final FQL.Field IS_APP_USER = new FQL.Field("is_app_user");
-    protected static final String USERS_TABLE = "user";
 
     protected static final int CONNECT_TIMEOUT = 15*1000; // in millis
     protected static final int READ_TIMEOUT = 15*1000; // in millis

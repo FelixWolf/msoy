@@ -10,6 +10,14 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
 
+  <repositories>
+    <!-- some of the Flash libraries aren't in Maven Central -->
+    <repository>
+      <id>ooo-public</id>
+      <url>https://raw.githubusercontent.com/threerings/maven-repo/refs/heads/master/repository</url>
+    </repository>
+  </repositories>
+
   <!-- NOTE: this list is deliberately flat. The Three Rings libraries are long abandoned and their
        POMs drag in equally abandoned (and vulnerable) versions of everything, so we ignore what
        they ask for and name every library that ships with the server ourselves. If you hit a
@@ -43,7 +51,19 @@
 
     <dependency>
       <groupId>com.threerings</groupId>
-      <artifactId>threerings</artifactId>
+      <artifactId>ooo-messaging</artifactId>
+      <version>1.1</version>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+
+    <dependency>
+      <groupId>com.threerings</groupId>
+      <artifactId>ooo-cron</artifactId>
       <version>1.1</version>
       <exclusions>
         <exclusion>
@@ -80,7 +100,7 @@
     <dependency>
       <groupId>com.threerings</groupId>
       <artifactId>vilya</artifactId>
-      <version>1.1</version>
+      <version>1.6</version>
       <exclusions>
         <exclusion>
           <groupId>*</groupId>
@@ -103,44 +123,8 @@
 
     <dependency>
       <groupId>com.threerings</groupId>
-      <artifactId>orth</artifactId>
-      <version>0.9</version>
-      <exclusions>
-        <exclusion>
-          <groupId>*</groupId>
-          <artifactId>*</artifactId>
-        </exclusion>
-      </exclusions>
-    </dependency>
-
-    <dependency>
-      <groupId>com.threerings</groupId>
-      <artifactId>toybox</artifactId>
-      <version>1.0</version>
-      <exclusions>
-        <exclusion>
-          <groupId>*</groupId>
-          <artifactId>*</artifactId>
-        </exclusion>
-      </exclusions>
-    </dependency>
-
-    <dependency>
-      <groupId>com.threerings</groupId>
       <artifactId>getdown</artifactId>
       <version>1.1</version>
-      <exclusions>
-        <exclusion>
-          <groupId>*</groupId>
-          <artifactId>*</artifactId>
-        </exclusion>
-      </exclusions>
-    </dependency>
-
-    <dependency>
-      <groupId>com.threerings</groupId>
-      <artifactId>gwt-utils</artifactId>
-      <version>1.9-SNAPSHOT</version>
       <exclusions>
         <exclusion>
           <groupId>*</groupId>
@@ -478,6 +462,112 @@
       <scope>test</scope>
     </dependency>
 
+
+    <!-- ======== Libraries for our Flash clients ======== -->
+
+    <dependency>
+      <groupId>com.threerings</groupId>
+      <artifactId>aspirin</artifactId>
+      <version>1.10</version>
+      <type>swc</type>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+
+    <dependency>
+      <groupId>com.threerings</groupId>
+      <artifactId>naryalib</artifactId>
+      <version>1.15</version>
+      <type>swc</type>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+
+    <dependency>
+      <groupId>com.threerings</groupId>
+      <artifactId>nenyalib</artifactId>
+      <version>1.6.1</version>
+      <type>swc</type>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+
+    <dependency>
+      <groupId>com.threerings</groupId>
+      <artifactId>vilyalib</artifactId>
+      <version>1.6</version>
+      <type>swc</type>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+
+    <dependency>
+      <groupId>org.osflash</groupId>
+      <artifactId>signals</artifactId>
+      <version>0.8.1-varargs</version>
+      <type>swc</type>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+
+    <dependency>
+      <groupId>nochump</groupId>
+      <artifactId>zip</artifactId>
+      <version>1.0</version>
+      <type>swc</type>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+
+    <dependency>
+      <groupId>as3isolib</groupId>
+      <artifactId>as3isolib-fp9</artifactId>
+      <version>r298</version>
+      <type>swc</type>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+
+    <dependency>
+      <groupId>com.adobe</groupId>
+      <artifactId>as3corelib</artifactId>
+      <version>0.93</version>
+      <type>swc</type>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
   </dependencies>
 
   <build>

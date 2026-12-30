@@ -38,10 +38,6 @@ COPY . /msoy
 # Build the project
 COPY m2/settings.xml /root/.m2/settings.xml
 
-RUN mkdir -p /root/.m2 && \
-    cd /root/ && \
-    jar xf /msoy/artifacts.jar
-
 # Build arguments for deployment type
 ARG DEPLOYMENT=prod
 ARG DEV_DEPLOYMENT=false

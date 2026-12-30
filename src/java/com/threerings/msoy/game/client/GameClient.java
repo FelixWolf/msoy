@@ -44,8 +44,6 @@ import com.threerings.resource.ResourceManager;
 
 import com.threerings.parlor.client.ParlorDirector;
 
-import com.threerings.toybox.client.ToyBoxDirector;
-
 import com.threerings.msoy.data.MsoyCodes;
 import com.threerings.msoy.data.all.DeploymentConfig;
 import com.threerings.msoy.game.data.GameCredentials;
@@ -272,10 +270,6 @@ public class GameClient
 
         public MessageManager getMessageManager () {
             return _msgmgr;
-        }
-
-        public ToyBoxDirector getToyBoxDirector () {
-            throw new RuntimeException("ToyBoxDirector is not supported in Whirled.");
         }
 
         public FrameManager getFrameManager () {

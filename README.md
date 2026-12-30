@@ -59,7 +59,8 @@ that's derived from it with `ant genservice`, `ant genreceiver`, `ant gendobj` o
 Some of what we need is in Git submodules, which you have to fetch before you can build anything:
 
 ```
-git submodule update --init projects/whirled-api projects/narya projects/thane projects/sling
+git submodule update --init projects/whirled-api projects/narya projects/thane projects/sling \
+    projects/orth projects/gwt-utils
 ```
 
 * `whirled-api` is the API that avatars, furniture and games are written against, and the code that
@@ -68,6 +69,8 @@ git submodule update --init projects/whirled-api projects/narya projects/thane p
   tools that generate code from here.
 * `thane` runs the server side code of games.
 * `sling` is the support system: the pages where members ask for help and support staff replies.
+* `orth` has some basics that our server, web pages and Flash clients share, such as names and media.
+* `gwt-utils` has widgets and tools for our web pages.
 
 ### Ruffle
 
