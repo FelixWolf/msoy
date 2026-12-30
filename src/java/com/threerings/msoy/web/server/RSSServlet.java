@@ -80,7 +80,9 @@ public class RSSServlet extends HttpServlet
                 }
                 rss = generateRSS(group, threads, messages, numThreads);
             }
-            rsp.setContentType("application/xhtml+xml; charset=UTF-8");
+            // not XHTML, as browsers would run scripts in that
+            rsp.setContentType("application/rss+xml; charset=UTF-8");
+            rsp.setHeader("X-Content-Type-Options", "nosniff");
             rsp.getWriter().print(rss);
             rsp.getWriter().flush();
 
@@ -120,10 +122,10 @@ public class RSSServlet extends HttpServlet
     {
         StringBuilder rss = new StringBuilder("<?xml version=\"1.0\"?>");
         rss.append("<rss version=\"2.0\"><channel>");
-        rss.append("<title>").append(group.name).append("</title>");
+        rss.append("<title>").append(escape(group.name)).append("</title>");
         rss.append("<link>").append(Pages.GROUPS.makeURL("f", group.groupId));
         rss.append("</link>");
-        rss.append("<description>").append(group.blurb).append("</description>");
+        rss.append("<description>").append(escape(group.blurb)).append("</description>");
         if (messages.size() > 0) {
             String createdDate = _sdf.format(messages.get(0).created);
             rss.append("<pubDate>").append(createdDate).append("</pubDate>");
@@ -136,12 +138,13 @@ public class RSSServlet extends HttpServlet
                 continue;
             }
             rss.append("<item>");
-            rss.append("<title>").append(thread.subject).append("</title>");
+            rss.append("<title>").append(escape(thread.subject)).append("</title>");
             rss.append("<link>");
             rss.append(Pages.GROUPS.makeURL("t", thread.threadId));
             rss.append("</link>");
             rss.append("<description>");
-            rss.append("<![CDATA[ ").append(MessageUtil.expandMessage(message.message));
+            rss.append("<![CDATA[ ").append(
+                MessageUtil.expandMessage(message.message).replace("]]>", "]]]]><![CDATA[>"));
             rss.append("]]></description>");
             rss.append("<pubDate>").append(_sdf.format(message.created)).append("</pubDate>");
             rss.append("<guid>");
@@ -153,6 +156,11 @@ public class RSSServlet extends HttpServlet
         String result = rss.toString();
         _rssCache.put(group.groupId, new RSSCache(result, numThreads));
         return result;
+    }
+
+    protected static String escape (String text)
+    {
+        return (text == null) ? "" : MessageUtil.escapeHTML(text);
     }
 
     protected class RSSCache
