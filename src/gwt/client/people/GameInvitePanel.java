@@ -13,7 +13,6 @@ import com.google.gwt.core.client.GWT;
 import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.event.dom.client.ClickHandler;
 import com.google.gwt.user.client.Timer;
-import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.Button;
 import com.google.gwt.user.client.ui.CheckBox;
 import com.google.gwt.user.client.ui.HasAlignment;
@@ -31,12 +30,10 @@ import com.threerings.msoy.game.gwt.GameServiceAsync;
 import com.threerings.msoy.person.gwt.InvitationResults;
 import com.threerings.msoy.person.gwt.InviteService;
 import com.threerings.msoy.person.gwt.InviteServiceAsync;
-import com.threerings.msoy.web.gwt.ArgNames.FBParam;
 import com.threerings.msoy.web.gwt.Args;
 import com.threerings.msoy.web.gwt.EmailContact;
 import com.threerings.msoy.web.gwt.MemberCard;
 import com.threerings.msoy.web.gwt.Pages;
-import com.threerings.msoy.web.gwt.SharedNaviUtil;
 
 import client.shell.CShell;
 import client.shell.ShellMessages;
@@ -146,33 +143,7 @@ public class GameInvitePanel extends InvitePanel
             }
         });
 
-        // Disable facebook invites to games, this seems to be killing our ignore rate. For
-        // reference, there were 54 new users on whirled who entered via a Vampires link over the
-        // 2 weeks ending july 27th. We don't know how many of those were specific to Facebook, but
-        // it serves as an upper bound. Of those, 24 created an account. The numbers on Facebook
-        // Insights > Features were 1164 ignore and 194 accept at that time.
-        // TODO: Fix if ignore rate drops or re-enable if it stays the same
-        if (false) {
-            addMethodButton("Facebook", new InviteMethodCreator() {
-                public Widget create () {
-                    showFBInvitePopup(detail.gameId, message, iargs.toToken());
-                    return null;
-                }
-            });
-        }
         addMethodButtons();
-    }
-
-    protected static void showFBInvitePopup (int gameId, String message, String acceptPath)
-    {
-        // TODO: pass along the default message too. This is complicated because the servlet must
-        // convert it to javascript
-        // TODO: test the addition of the application id if this gets re-enabled
-        String popupURL = SharedNaviUtil.buildRequest("/fbinvite/do",
-            "gameId", String.valueOf(gameId), "path", acceptPath,
-            FBParam.APP_ID.name, String.valueOf(CShell.getAppId()));
-        Window.open(popupURL, FBINVITE_WINDOW_NAME,
-            "location=no,status=no,width=655,height=600,left=50,top=50");
     }
 
     /**
@@ -384,6 +355,4 @@ public class GameInvitePanel extends InvitePanel
     protected static final GameServiceAsync _gamesvc = GWT.create(GameService.class);
     protected static final InviteServiceAsync _invitesvc = GWT.create(InviteService.class);
     protected static final ShellMessages _cmsgs = GWT.create(ShellMessages.class);
-
-    protected static final String FBINVITE_WINDOW_NAME = "_whirled_fbinvite";
 }
