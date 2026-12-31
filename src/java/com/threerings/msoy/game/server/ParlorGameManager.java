@@ -154,6 +154,9 @@ public class ParlorGameManager extends WhirledGameManager
     @Override // from WhirledGameManager
     public void agentReady (ClientObject caller)
     {
+        if (!checkAgentCall(caller, "agentReady")) {
+            return;
+        }
         super.agentReady(caller);
 
         MsoyBureauClient client = (MsoyBureauClient)_bureauReg.lookupClient(getBureauId());
@@ -168,6 +171,9 @@ public class ParlorGameManager extends WhirledGameManager
     @Override // from WhirledGameManager
     public void agentTrace (ClientObject caller, String[] trace)
     {
+        if (!checkAgentCall(caller, "agentTrace")) {
+            return;
+        }
         super.agentTrace(caller, trace);
         _traceDelegate.recordAgentTrace(trace);
     }

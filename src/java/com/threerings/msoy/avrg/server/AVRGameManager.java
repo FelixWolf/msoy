@@ -193,6 +193,9 @@ public class AVRGameManager extends PlaceManager
      */
     public void agentTrace (ClientObject caller, String[] traces)
     {
+        if (!checkAgentCall(caller, "agentTrace")) {
+            return;
+        }
         _traceDelegate.recordAgentTrace(traces);
     }
 
@@ -510,6 +513,9 @@ public class AVRGameManager extends PlaceManager
      */
     public void agentReady (ClientObject caller)
     {
+        if (!checkAgentCall(caller, "agentReady")) {
+            return;
+        }
         log.info("AVRG Agent ready", "clientOid", caller.getOid(),
                  "agentOid", _gameAgentObj.getOid());
         _agentStarted = true;
@@ -521,6 +527,9 @@ public class AVRGameManager extends PlaceManager
      */
     public void agentFailed (ClientObject caller)
     {
+        if (!checkAgentCall(caller, "agentFailed")) {
+            return;
+        }
         log.info("AVRG Agent failed", "clientOid", caller.getOid(),
                  "agentOid", _gameAgentObj.getOid());
         _lifecycleObserver.avrGameAgentFailedToStart(this, null);
@@ -644,6 +653,29 @@ public class AVRGameManager extends PlaceManager
             buf.append(", oid=").append(_gameObj.getOid());
         }
         return buf.toString();
+    }
+
+    @Override // from PlaceManager
+    protected boolean allowManagerCall (String method)
+    {
+        // these are called by ThaneAVRGameController and BaseGameAgent, and check their caller
+        // themselves
+        return "agentReady".equals(method) || "agentFailed".equals(method) ||
+            "agentTrace".equals(method) || super.allowManagerCall(method);
+    }
+
+    /**
+     * Checks that a manager call that is reserved for our agent was really made by it, and logs a
+     * warning if it wasn't.
+     */
+    protected boolean checkAgentCall (ClientObject caller, String method)
+    {
+        if (caller != null && isAgent(caller)) {
+            return true;
+        }
+        log.warning("Rejecting agent call from non-agent", "game", where(), "method", method,
+                    "caller", (caller == null) ? null : caller.who());
+        return false;
     }
 
     @Override
