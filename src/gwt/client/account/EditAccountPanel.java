@@ -36,18 +36,15 @@ import com.threerings.msoy.data.all.MemberName;
 import com.threerings.msoy.web.gwt.AccountInfo;
 import com.threerings.msoy.web.gwt.CookieNames;
 import com.threerings.msoy.web.gwt.ExternalSiteId;
-import com.threerings.msoy.web.gwt.FacebookCreds;
 import com.threerings.msoy.web.gwt.Pages;
 import com.threerings.msoy.web.gwt.SiteTheme;
 import com.threerings.msoy.web.gwt.WebUserService;
 import com.threerings.msoy.web.gwt.WebUserServiceAsync;
 
 import client.shell.CShell;
-import client.shell.FBConnect;
 import client.shell.FullLogonPanel;
 import client.shell.ShellMessages;
 import client.ui.MsoyUI;
-import client.ui.PromptPopup;
 import client.ui.TongueBox;
 import client.util.BillingUtil;
 import client.util.ClickCallback;
@@ -93,7 +90,9 @@ public class EditAccountPanel extends FlowPanel
         add(new TongueBox(_msgs.editMatureHeader(), makeMatureContentSection()));
         add(new TongueBox(_msgs.editRealNameHeader(), makeRealNameSection()));
         add(new TongueBox(_msgs.editPasswordHeader(), makeChangePasswordSection()));
-        add(new TongueBox(_msgs.fbconnectHeader(), makeFacebookConnectSection()));
+        if (_accountInfo.hasAuther(ExternalSiteId.Auther.FACEBOOK)) {
+            add(new TongueBox(_msgs.fbconnectHeader(), makeFacebookConnectSection()));
+        }
         add(new TongueBox(_msgs.charitiesHeader(), makeCharitySection()));
         add(new TongueBox(_msgs.deleteRequestHeader(), makeDeleteSection()));
     }
@@ -410,22 +409,7 @@ public class EditAccountPanel extends FlowPanel
     protected Widget makeFacebookConnectSection ()
     {
         SmartTable table = new SmartTable(0, 10);
-        if (_accountInfo.hasAuther(ExternalSiteId.Auther.FACEBOOK)) {
-            table.setText(0, 0, _msgs.fbconnectActive());
-            return table;
-        }
-        table.setWidget(0, 0, MsoyUI.createHTML(_msgs.fbconnectWhy(), "Info"), 2);
-        table.setText(1, 0, _msgs.fbconnectLink(), 1, "rightLabel");
-        table.setWidget(1, 1, MsoyUI.createActionImage(FBCON_IMG, new ClickHandler() {
-            public void onClick (ClickEvent event) {
-                // TODO: display a little circular "pending" icon; turn off clickability
-                _fbconnect.requireSession(new InfoCallback<String>() {
-                    public void onSuccess (String uid) {
-                        connectToFacebook(FBConnect.readCreds(), false);
-                    }
-                });
-            }
-        }), 1, "FBLink");
+        table.setText(0, 0, _msgs.fbconnectActive());
         return table;
     }
 
@@ -608,23 +592,6 @@ public class EditAccountPanel extends FlowPanel
         _uppname.setEnabled(pname.length() > 0);
     }
 
-    protected void connectToFacebook (final FacebookCreds creds, boolean override)
-    {
-        _usersvc.linkExternalAccount(creds, override, new InfoCallback<Boolean>() {
-            public void onSuccess (Boolean succeeded) {
-                if (succeeded) {
-                    MsoyUI.info(_msgs.fbconnectSuccess());
-                    return;
-                }
-                new PromptPopup(_msgs.fbconnectOverride(), new Command() {
-                    public void execute () {
-                        connectToFacebook(creds, true);
-                    }
-                }).prompt();
-            }
-        });
-    }
-
     protected AccountInfo _accountInfo;
     protected SmartTable _perma;
 
@@ -634,13 +601,10 @@ public class EditAccountPanel extends FlowPanel
     protected Button _upemail, _upmailprefs, _upmature, _uppass, _uppname, _uprname, _upcharity,
         _revalidate;
 
-    protected FBConnect _fbconnect = new FBConnect();
-
     /** How long to remember the chosen theme. */
     protected static final int THEME_COOKIE_DAYS = 365;
 
     protected static final String CHARITY_RADIO_GROUP = "selectCharity";
-    protected static final String FBCON_IMG = "/images/account/fbconnect.png";
 
     protected static final ShellMessages _cmsgs = GWT.create(ShellMessages.class);
     protected static final AccountMessages _msgs = GWT.create(AccountMessages.class);

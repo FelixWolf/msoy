@@ -30,6 +30,5 @@
   <script type="text/javascript" src="/gwt/frame/frame.nocache.js"></script>
   <script type="text/javascript" src="/js/swfobject.js"></script>
   <script type="text/javascript" src="/js/md5.js"></script>
-  <script id="fbhelper" type="text/javascript"></script>
 </body>
 </html>

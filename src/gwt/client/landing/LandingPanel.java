@@ -19,7 +19,6 @@ import com.threerings.gwt.ui.WidgetUtil;
 import com.threerings.msoy.data.all.MemberName;
 import com.threerings.msoy.web.gwt.Pages;
 
-import client.shell.FBLogonPanel;
 import client.shell.LogonPanel;
 import client.ui.MsoyUI;
 import client.ui.RegisterPanel;
@@ -100,11 +99,6 @@ public class LandingPanel extends SmartTable
             logon.getFlexCellFormatter().setVerticalAlignment(row, 0, HasAlignment.ALIGN_MIDDLE);
         }
         rightbits.add(logon);
-
-        FlowPanel connect = MsoyUI.createFlowPanel("Connect");
-        connect.add(MsoyUI.createLabel(_msgs.landingConnect(), "Subtitle"));
-        connect.add(new FBLogonPanel());
-        rightbits.add(connect);
 
         // wrap all that up in two columns with header and background and whatnot
         setWidget(0, 0, explain);

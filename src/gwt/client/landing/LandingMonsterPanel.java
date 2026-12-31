@@ -20,7 +20,6 @@ import com.threerings.msoy.data.all.MemberName;
 import com.threerings.msoy.web.gwt.WebUserService;
 import com.threerings.msoy.web.gwt.WebUserServiceAsync;
 
-import client.shell.FBLogonPanel;
 import client.shell.LogonPanel;
 import client.shell.ShellMessages;
 import client.ui.MsoyUI;
@@ -55,9 +54,6 @@ public class LandingMonsterPanel extends SimplePanel
         LogonPanel.addLogonBehavior(emailTextBox, logpass, logonButton, null);
         loginBox.add(LogonPanel.newForgotPassword(emailTextBox.getText().trim()));
         loginBox.add(logonButton);
-        FBLogonPanel fbLogon = new FBLogonPanel();
-        fbLogon.setStyleName("Connect");
-        loginBox.add(fbLogon);
         content.add(loginBox);
 
         // clickable monster ave screenshot opens registration

@@ -39,7 +39,6 @@ import com.threerings.msoy.web.gwt.WebUserServiceAsync;
 import client.frame.FrameNav.FrameId;
 import client.shell.CShell;
 import client.shell.Frame;
-import client.shell.ScriptSources;
 import client.shell.Session;
 import client.shell.ThemedStylesheets;
 import client.ui.BorderedDialog;
@@ -455,9 +454,6 @@ public class FrameEntryPoint
 
         // Allow user metrics to be segmented by app
         _analytics.setCustomVar(1, "appId", ""+_embedding.appId);
-
-        // load up various JavaScript sources
-        ScriptSources.inject(_embedding.appId);
 
         // if we're a brand new visitor, we might need to supply a entry vector since we know
         // what the server can't know, i.e. the history token

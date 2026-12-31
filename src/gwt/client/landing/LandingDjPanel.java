@@ -5,17 +5,15 @@ package client.landing;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.user.client.ui.FlowPanel;
-import com.google.gwt.user.client.ui.Frame;
-import com.google.gwt.user.client.ui.Image;
+import com.google.gwt.user.client.ui.PushButton;
 import com.google.gwt.user.client.ui.SimplePanel;
 
-import client.shell.FBConnect;
-import client.shell.FBLogonPanel;
-import client.shell.LogonPanel;
+import com.threerings.msoy.web.gwt.Pages;
+
 import client.shell.ShellMessages;
 import client.ui.MsoyUI;
 import client.ui.RegisterPanel;
-import client.util.InfoCallback;
+import client.util.Link;
 
 public class LandingDjPanel extends SimplePanel
 {
@@ -29,12 +27,12 @@ public class LandingDjPanel extends SimplePanel
         // logo
         content.add(MsoyUI.createImage("/images/landing/monsterave/logo_big_white.png", "Logo"));
 
-        // login box
-        FBLogonPanel fbLogon = new FBLogonPanel(
-            "/images/account/fbconnect_big.png", "/images/ui/bar_loader.gif");
-        fbLogon.setStyleName("Connect");
+        // sign up button, leads to a page that also lets existing users log on
+        PushButton signup = MsoyUI.createButton(MsoyUI.MEDIUM_THIN, _cmsgs.headerSignup(),
+            Link.createHandler(Pages.ACCOUNT, "create"));
+        signup.addStyleName("Signup");
         content.add(MsoyUI.createHTML(_msgs.djFooter(), "Info"));
-        content.add(fbLogon);
+        content.add(signup);
 
         // text and copyright
         FlowPanel footer = MsoyUI.createFlowPanel("Footer");
