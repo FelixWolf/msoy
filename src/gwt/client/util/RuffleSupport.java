@@ -62,9 +62,9 @@ public class RuffleSupport
         // hide Ruffle's own "click to unmute" overlay: we don't want an extra prompt on top of
         // the world client
         config.unmuteOverlay = 'hidden';
-        // disable Ruffle's right-click menu, which otherwise steals the world client's own
-        // context menu
-        config.contextMenu = 'off';
+        // Ruffle shows the world client's own context menu items (like "About Whirled", which has
+        // the license information) as part of its right-click menu, so that has to be on
+        config.contextMenu = 'on';
         // keep running (audio, sockets, etc.) when the tab is backgrounded/hidden, instead of
         // Ruffle pausing playback, since this is a persistent world/chat client, not a video
         config.backgroundExecutionMode = 'mainThread';
