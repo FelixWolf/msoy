@@ -39,6 +39,7 @@ public class ControlBar extends HBox
 {
     /** Button priorities */
     public static const VOLUME_PRIORITY :int = 0;
+    public static const QUALITY_PRIORITY :int = 50;
     public static const GLOBAL_PRIORITY :int = 100;
     public static const DEFAULT_PRIORITY :int = 200;
     public static const PLACE_PRIORITY :int = 300;
@@ -51,6 +52,9 @@ public class ControlBar extends HBox
 
     /** Handles volume adjustment. */
     public var volBtn :CommandButton;
+
+    /** Handles graphics quality selection. */
+    public var qualityBtn :CommandButton;
 
     /** Handles recent scenes and other destinations. */
     public var goBtn :CommandButton;
@@ -228,6 +232,10 @@ public class ControlBar extends HBox
         updateVolumeSkin(Prefs.getSoundVolume());
         volBtn.setCallback(handlePopVolume);
 
+        qualityBtn = createButton("controlBarButtonQuality", "i.quality");
+        qualityBtn.toggle = true;
+        qualityBtn.setCommand(MsoyController.POP_QUALITY_MENU, qualityBtn);
+
         goBtn = createButton("controlBarButtonGo", "i.go");
         goBtn.toggle = true;
         goBtn.setCommand(MsoyController.POP_GO_MENU, goBtn);
@@ -317,6 +325,7 @@ public class ControlBar extends HBox
 
         // add buttons
         addButton(volBtn, true, VOLUME_PRIORITY);
+        addButton(qualityBtn, isNotInViewer, QUALITY_PRIORITY);
         addButton(goBtn, showGo, GLOBAL_PRIORITY);
 
         if (!_ctx.getMsoyClient().getEmbedding().isMinimal()) {

@@ -161,7 +161,7 @@ GameOverPanel {
 
 /** All these buttons use the ImageButtonSkin and need the per-state skins cleared out. */
 .imageButton,
-.controlBarButtonGo, .controlBarButtonRoom, .controlBarButtonChat,
+.controlBarButtonGo, .controlBarButtonRoom, .controlBarButtonChat, .controlBarButtonQuality,
 .controlBarButtonInstructions, .controlBarButtonShare, .controlBarButtonScores,
 .controlBarHoverZone, .controlBarFriendButton, .controlBarTalkButton,
 .controlBarIdleButton, .controlBarScaleButton, .controlBarGameButton, .tickButton,
@@ -201,6 +201,10 @@ GameOverPanel {
 
 .controlBarButtonGo {
   image: Embed(source="../media/skins/controlbar/go.png");
+}
+
+.controlBarButtonQuality {
+  image: Embed(source="../media/skins/controlbar/quality.png");
 }
 
 .controlBarButtonRoom {

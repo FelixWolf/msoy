@@ -5,7 +5,6 @@ package com.threerings.msoy.world.client {
 
 import flash.display.DisplayObject;
 import flash.display.Stage;
-import flash.display.StageQuality;
 import flash.events.Event;
 import flash.events.IEventDispatcher;
 import flash.external.ExternalInterface;
@@ -60,13 +59,10 @@ public class WorldClient extends MsoyClient
     {
         super(stage);
 
-        // TODO: allow users to choose? I think it's a decision that we should make for them.
-        // Jon speculates that maybe we can monitor the frame rate and automatically shift it,
-        // but noticable jiggles occur when it's switched and I wouldn't want the entire
-        // world to jiggle when someone starts walking, then jiggle again when they stop.
-        // So: for now we just peg it to HIGH. Ruffle draws text as shapes, so it
-        // looks jagged at MEDIUM.
-        stage.quality = StageQuality.HIGH;
+        // The user picks the quality from the control bar. We don't shift it automatically based on
+        // the frame rate, because noticeable jiggles occur when it's switched and I wouldn't want
+        // the entire world to jiggle when someone starts walking, then again when they stop.
+        stage.quality = Prefs.getStageQuality();
 
         // if we are embedded, we won't have a server host in our parameters, so we need to obtain
         // that via an HTTP request, otherwise just logon directly

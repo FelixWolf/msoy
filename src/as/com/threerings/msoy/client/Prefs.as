@@ -3,6 +3,7 @@
 
 package com.threerings.msoy.client {
 
+import flash.display.StageQuality;
 import flash.events.EventDispatcher;
 import flash.media.SoundMixer;
 import flash.media.SoundTransform;
@@ -55,6 +56,7 @@ public class Prefs
     public static const SESSION_TOKEN :String = "sessionTok";
     public static const MACHINE_IDENT :String = "machIdent";
     public static const VOLUME :String = "volume";
+    public static const STAGE_QUALITY :String = "stageQuality";
     public static const CHAT_FONT_SIZE :String = "chatFontSize";
     public static const CHAT_DECAY :String = "chatDecay";
     public static const CHAT_FILTER :String = "chatFilter";
@@ -76,11 +78,15 @@ public class Prefs
 
     /** List of cookies (that the user may see and clear). */
     public static const ALL_KEYS :Array = [
-        VOLUME, CHAT_FONT_SIZE, CHAT_DECAY, CHAT_FILTER, CHAT_HISTORY, CHAT_SIDEBAR, OCCUPANT_LIST,
-        LOG_TO_CHAT, BLEEPED_MEDIA, PARTY_GROUP, USE_CUSTOM_BACKGROUND_COLOR,
+        VOLUME, STAGE_QUALITY, CHAT_FONT_SIZE, CHAT_DECAY, CHAT_FILTER, CHAT_HISTORY, CHAT_SIDEBAR,
+        OCCUPANT_LIST, LOG_TO_CHAT, BLEEPED_MEDIA, PARTY_GROUP, USE_CUSTOM_BACKGROUND_COLOR,
         CUSTOM_BACKGROUND_COLOR, ROOM_ZOOM, IGNORED_TUTORIAL_IDS, TUTORIAL_PROGRESS_PREFIX,
         AUTOSHOW_PREFIX];
     public static const SHOW_MATURE :String = "showMature";
+
+    /** The stage qualities that the user may choose from. */
+    public static const STAGE_QUALITIES :Array = [
+        StageQuality.LOW, StageQuality.MEDIUM, StageQuality.HIGH ];
 
     public static const CHAT_FONT_SIZE_MIN :int = 10;
     public static const CHAT_FONT_SIZE_MAX :int = 24;
@@ -223,6 +229,24 @@ public class Prefs
     {
         _config.setValue(VOLUME, vol);
         useSoundVolume();
+    }
+
+    /**
+     * Returns the user's preferred stage quality, one of STAGE_QUALITIES.
+     * Default value: HIGH. Ruffle draws text as shapes, so it looks jagged at anything lower.
+     */
+    public static function getStageQuality () :String
+    {
+        var quality :String = _config.getValue(STAGE_QUALITY, null) as String;
+        return (STAGE_QUALITIES.indexOf(quality) == -1) ? StageQuality.HIGH : quality;
+    }
+
+    /**
+     * Sets the user's preferred stage quality. This does not change the stage itself.
+     */
+    public static function setStageQuality (quality :String) :void
+    {
+        _config.setValue(STAGE_QUALITY, quality);
     }
 
     /**

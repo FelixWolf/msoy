@@ -17,6 +17,7 @@ import com.threerings.crowd.data.OccupantInfo;
 import com.threerings.orth.ui.ScalingMediaDescContainer;
 
 import com.threerings.msoy.client.DeploymentConfig;
+import com.threerings.msoy.client.Prefs;
 import com.threerings.msoy.data.all.VizMemberName;
 import com.threerings.msoy.game.data.MsoyGameCodes;
 import com.threerings.msoy.game.data.ParlorGameObject;
@@ -41,6 +42,9 @@ public class ParlorGameBackend extends WhirledGameBackend
     {
         _partyHelper.shutdown();
         super.shutdown();
+
+        // the superclass resets the quality to MEDIUM, go back to what the user chose
+        _stage.quality = Prefs.getStageQuality();
     }
 
     override protected function populateProperties (o :Object) :void

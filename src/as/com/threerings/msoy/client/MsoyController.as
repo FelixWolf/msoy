@@ -94,6 +94,9 @@ public class MsoyController extends Controller
     /** Command to display the go menu. */
     public static const POP_GO_MENU :String = "PopGoMenu";
 
+    /** Command to display the graphics quality menu. */
+    public static const POP_QUALITY_MENU :String = "PopQualityMenu";
+
     /** Command to display a simplified menu for muting/etc a member. */
     public static const POP_MEMBER_MENU :String = "PopMemberMenu";
 
@@ -289,6 +292,22 @@ public class MsoyController extends Controller
         menuData.push({ label: Msgs.GENERAL.get("b.back"), callback: handleMoveBack,
             enabled: canMoveBack() });
 
+        popControlBarMenu(menuData, trigger);
+    }
+
+    /**
+     * Handles the POP_QUALITY_MENU command.
+     */
+    public function handlePopQualityMenu (trigger :CommandButton) :void
+    {
+        const current :String = Prefs.getStageQuality();
+        var menuData :Array = [];
+        // the menu pops up from the bottom of the screen, so put the highest quality on top
+        for each (var quality :String in Prefs.STAGE_QUALITIES) {
+            menuData.unshift({ label: Msgs.GENERAL.get("b.quality_" + quality),
+                type: "check", toggled: (quality == current),
+                callback: setStageQuality, arg: quality });
+        }
         popControlBarMenu(menuData, trigger);
     }
 
@@ -628,6 +647,15 @@ public class MsoyController extends Controller
             _idleTimer.start();
             resetIdleTracking();
         }
+    }
+
+    /**
+     * Saves the user's choice of stage quality and applies it right away.
+     */
+    protected function setStageQuality (quality :String) :void
+    {
+        Prefs.setStageQuality(quality);
+        _mctx.getStage().quality = quality;
     }
 
     /**
