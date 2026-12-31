@@ -800,7 +800,7 @@ public class MsoyUI
     }
 
     /**
-     * Creates a button that allows a piece of Whirled content to be shared on Digg, Facebook,
+     * Creates a button that allows a piece of Whirled content to be shared on Facebook,
      * MySpace and potentially other handy places.
      *
      * @param page the page being shared.
@@ -829,7 +829,7 @@ public class MsoyUI
     }
 
     /**
-     * Creates a button that allows a piece of Whirled content to be shared on Digg, Facebook,
+     * Creates a button that allows a piece of Whirled content to be shared on Facebook,
      * MySpace and potentially other handy places. The caller is responsible for providing a click
      * handler that creates the share info and calls <code>new ShareDialog(info).show()</code> to
      * display the share dialog.

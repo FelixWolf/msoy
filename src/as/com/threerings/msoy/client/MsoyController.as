@@ -454,7 +454,7 @@ public class MsoyController extends Controller
      */
     public function handleTweet (msg :String) :void
     {
-        handleViewUrl("http://twitter.com/home?status=" + encodeURIComponent(msg), "_blank");
+        handleViewUrl("https://x.com/intent/tweet?text=" + encodeURIComponent(msg), "_blank");
     }
 
     /**

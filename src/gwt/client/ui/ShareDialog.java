@@ -8,7 +8,6 @@ import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.event.dom.client.ClickHandler;
 import com.google.gwt.http.client.URL;
 import com.google.gwt.user.client.Window;
-import com.google.gwt.user.client.ui.HTML;
 
 import com.threerings.orth.data.MediaDesc;
 
@@ -46,11 +45,9 @@ public class ShareDialog extends BorderedDialog
         panel.setCellPadding(20);
 
         String token = info.page.makeToken(info.args);
-        String goURL = URL.encodeComponent(DeploymentConfig.serverURL + "go/" + token);
         String welcURL = URL.encodeComponent(DeploymentConfig.serverURL + "welcome/" +
             (CShell.isGuest() ? "0" : CShell.getMemberId()) + "/" + token);
         String eTitle = URL.encodeComponent(info.title);
-        String eDesc = URL.encodeComponent(info.descrip);
 
         // facebook
         final String facebookURL = "http://www.facebook.com/sharer.php" +
@@ -78,22 +75,10 @@ public class ShareDialog extends BorderedDialog
             MsoyUI.createActionImage(MYSPACE_IMG, myspaceListener),
             MsoyUI.createActionLabel(_cmsgs.shareMyspace(), myspaceListener)));
 
-        // Digg:
-        // ... is a little different: we need to use the "go" url because all submitted
-        // urls should be the same. We also just create a raw HTML link that opens
-        // a new page
-        String diggURL = "http://digg.com/submit" +
-            "?url=" + goURL + "&title=" + eTitle + "&bodytext=" + eDesc +
-            "&media=news&topic=playable_web_games";
-        panel.setWidget(0, 2, new HTML("<a target='_blank' href='" + diggURL + "'>" +
-                                       "<img src='/images/ui/digg.png' border=0></a>"));
-
         setContents(panel);
     }
 
     protected static final ShellMessages _cmsgs = GWT.create(ShellMessages.class);
-    protected static final String FACEBOOK_IMG =
-        "http://b.static.ak.fbcdn.net/images/share/facebook_share_icon.gif?8:26981";
-    protected static final String MYSPACE_IMG =
-        "http://cms.myspacecdn.com/cms/post_myspace_icon.gif";
+    protected static final String FACEBOOK_IMG = "/images/ui/share_facebook.png";
+    protected static final String MYSPACE_IMG = "/images/ui/share_myspace.png";
 }

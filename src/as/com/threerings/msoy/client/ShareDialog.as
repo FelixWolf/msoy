@@ -126,14 +126,11 @@ public class ShareDialog extends FloatingPanel
         row.setStyle("horizontalGap", 20);
 
         row.addChild(createSocialButton("b.share_facebook",
-            "http://b.static.ak.fbcdn.net/images/share/facebook_share_icon.gif?8:26981",
+            DeploymentConfig.serverURL + "images/ui/share_facebook.png",
             popFacebook));
         row.addChild(createSocialButton("b.share_myspace",
-            "http://cms.myspacecdn.com/cms/post_myspace_icon.gif",
+            DeploymentConfig.serverURL + "images/ui/share_myspace.png",
             popMyspace));
-        row.addChild(createSocialButton(null,
-            DeploymentConfig.serverURL + "images/ui/digg.png",
-            popDigg));
         box.addChild(row);
 
         row = new HBox();
@@ -141,7 +138,7 @@ public class ShareDialog extends FloatingPanel
         row.setStyle("horizontalGap", 20);
 
         row.addChild(createSocialButton("b.share_twitter",
-            "http://www.blogsdna.com/wp-content/uploads/2008/05/small-twitter.jpg", // TODO
+            DeploymentConfig.serverURL + "images/ui/share_twitter.png",
             popTwitter));
 
         box.addChild(row);
@@ -398,7 +395,7 @@ public class ShareDialog extends FloatingPanel
     /**
      * Return a shareable link to this place.
      */
-    protected function createLink (forDigg :Boolean = false) :String
+    protected function createLink () :String
     {
         var page :String;
         if (_place.inGame) {
@@ -406,13 +403,7 @@ public class ShareDialog extends FloatingPanel
         } else if (_place.sceneId != 0) {
             page = "world-s" + _place.sceneId;
         }
-        if (forDigg) {
-            // we want everyone to "digg" the same URL, so we can't include affiliate information
-            // in the URLs we share on Digg
-            return DeploymentConfig.serverURL + "go/" + page;
-        } else {
-            return _ctx.getMsoyController().createSharableLink(page, getAutoFriend());
-        }
+        return _ctx.getMsoyController().createSharableLink(page, getAutoFriend());
     }
 
     protected function startDownload (url :String, localFile :String) :void
@@ -471,16 +462,6 @@ public class ShareDialog extends FloatingPanel
             "&l=1" + // post to their Blog
             "&c=" + encodeURIComponent(getEmbedCode(DEFAULT_SIZE));
         popShareLink(shareURL, "Whirled", "width=1024,height=650");
-    }
-
-    protected function popDigg () :void
-    {
-        var link :String = createLink(true /* digg link */);
-        var shareURL :String = "http://digg.com/submit?media=news&topic=playable_web_games" +
-            "&url=" + encodeURIComponent(link) +
-            "&title=" + encodeURIComponent(getShareTitle()) +
-            "&bodytext=" + encodeURIComponent(getShareTitle()); // TODO
-        _ctx.getMsoyController().handleViewUrl(shareURL, "_blank");
     }
 
     protected function popTwitter () :void
