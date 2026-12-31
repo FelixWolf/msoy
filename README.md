@@ -60,7 +60,7 @@ Some of what we need is in Git submodules, which you have to fetch before you ca
 
 ```
 git submodule update --init projects/whirled-api projects/narya projects/thane projects/sling \
-    projects/orth projects/gwt-utils
+    projects/orth projects/gwt-utils projects/ruffle
 ```
 
 * `whirled-api` is the API that avatars, furniture and games are written against, and the code that
@@ -71,17 +71,22 @@ git submodule update --init projects/whirled-api projects/narya projects/thane p
 * `sling` is the support system: the pages where members ask for help and support staff replies.
 * `orth` has some basics that our server, web pages and Flash clients share, such as names and media.
 * `gwt-utils` has widgets and tools for our web pages.
+* `ruffle` runs the Flash content in the browser, see below.
 
 ### Ruffle
 
 The Flash content runs in [Ruffle], in a patched version that keeps user-made avatars, furniture and
-games away from the page and the world client; the official builds don't do that. The built files are
-in `pages/js/ruffle`, so you only need the source to change or update Ruffle:
+games away from the page and the world client; the official builds don't do that.
 
-```
-git submodule update --init projects/ruffle
-./build-ruffle.sh
-```
+It's built from `projects/ruffle` as part of `ant distall`, `build-prod.sh` and `build-dev.sh`, and ends
+up in `pages/js/ruffle`, which isn't committed. This always happens in Docker (with BuildKit), so you
+don't need Rust or Node. The first build takes a while; after that, only what changed is built again.
+
+To build just Ruffle, run `ant ruffle` or `./build-ruffle.sh`; set `CPUS` to limit how many jobs it runs
+at once. To leave the files in `pages/js/ruffle` as they are, run Ant with `-Druffle.prebuilt=true`.
+
+When updating Ruffle, the version of `wasm-bindgen-cli` in the `Dockerfile` has to match the one of
+`wasm-bindgen` in Ruffle's `Cargo.lock`.
 
 See `projects/ruffle/core/src/isolation.rs` for what the patch does. It relies on user-made media being
 served from another host name than the website.

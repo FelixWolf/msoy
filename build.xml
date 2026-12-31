@@ -1261,10 +1261,21 @@
     <chmod perm="oug+x" file="dist/lib/avmthane"/>
   </target>
 
+  <!-- builds our patched Ruffle into pages/js/ruffle; this happens in Docker, which only does the
+       work if the source changed. Set ruffle.prebuilt to use the files that are there already. -->
+  <target name="ruffle" unless="ruffle.prebuilt" description="Builds Ruffle (needs Docker).">
+    <exec executable="${basedir}/build-ruffle.sh" dir="${basedir}" failonerror="true"/>
+  </target>
+  <target name="-check-ruffle" depends="ruffle">
+    <available property="have.ruffle" file="pages/js/ruffle/ruffle.js"/>
+    <fail unless="have.ruffle"
+          message="pages/js/ruffle is empty; run 'ant ruffle' without ruffle.prebuilt."/>
+  </target>
+
   <!-- rebuilds all subprojects and the whole top-level distribution -->
   <target name="distbits" depends="dist,flashapps"/>
   <target name="distall-package"
-          depends="prepare,mavendeps,distbits,tests,gclients"/>
+          depends="prepare,mavendeps,-check-ruffle,distbits,tests,gclients"/>
   <target name="distall" depends="copythanebinaries,distall-package"
           description="Builds entire system (does not package)."/>
 
@@ -1288,6 +1299,7 @@
   <!-- cleans out things we don't want lingering after an automated build -->
   <target name="postclean">
     <delete dir="pages/clients"/>
+    <delete dir="pages/js/ruffle"/>
     <delete file="pages/media/static/game/tutorial.swf"/>
     <delete file="pages/media/MediaStub.swf"/>
     <delete file="pages/index.html"/>

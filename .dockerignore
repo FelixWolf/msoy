@@ -5,8 +5,12 @@ log/
 packages/
 docker/
 
-# Only its built files are needed, which are in pages/js/ruffle
-projects/ruffle/
+# Parts of Ruffle that aren't needed to build it, and are large
+projects/ruffle/.git
+projects/ruffle/target
+projects/ruffle/**/node_modules
+projects/ruffle/web/packages/*/dist
+projects/ruffle/tests/tests/swfs
 
 # Build outputs (mirrors .gitignore, minus etc/{test,prod}/*.properties|*.conf
 # — those are gitignored local config inputs, not generated outputs, and the
@@ -19,6 +23,7 @@ pages/crossdomain.xml
 pages/gwt/
 pages/index.html
 pages/js/facebook.js
+pages/js/ruffle/
 pages/license.txt
 pages/media/????????????????????????????????????????.???
 pages/media/MediaStub.swf
