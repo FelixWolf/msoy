@@ -498,7 +498,11 @@ public class ShareDialog extends FloatingPanel
     {
         try {
             if (ExternalInterface.available) {
-                ExternalInterface.call("window.open", shareURL, windowTitle, windowParams);
+                // Don't return the new window: it refers to itself, and Ruffle recurses endlessly
+                // when converting it to an ActionScript object.
+                ExternalInterface.call(
+                    "function (url, name, params) { window.open(url, name, params); }",
+                    shareURL, windowTitle, windowParams);
                 return;
             }
         } catch (e :Error) {
